@@ -1618,6 +1618,24 @@ namespace WeifenLuo.WinFormsUI.Docking
             return -1;
         }
 
+        protected override void OnMouseMove(MouseEventArgs e)
+        {
+            base.OnMouseMove(e);
+
+            // OnMouseHover only fires after the cursor dwells; react on every move
+            // so the in-tab close button follows the pointer immediately.
+            if (Appearance != DockPane.AppearanceStyle.Document)
+                return;
+
+            int index = HitTest(e.Location);
+            TabVSCode tab = (index >= 0) ? Tabs[index] as TabVSCode : null;
+            if (!ReferenceEquals(tab, m_hoverTab))
+            {
+                m_hoverTab = tab;
+                UpdateCloseButton();
+            }
+        }
+
         protected override void OnMouseHover(EventArgs e)
         {
             int index = HitTest(PointToClient(MousePosition));
@@ -1651,6 +1669,12 @@ namespace WeifenLuo.WinFormsUI.Docking
         protected override void OnMouseLeave(EventArgs e)
         {
             base.OnMouseLeave(e);
+
+            // Moving onto the in-tab close button (a child control) also leaves
+            // the strip; keep the button on its tab instead of bouncing back.
+            if (m_buttonClose != null && m_buttonClose.Bounds.Contains(PointToClient(Control.MousePosition)))
+                return;
+
             m_hoverTab = null;
             UpdateCloseButton();
         }
