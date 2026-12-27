@@ -208,6 +208,7 @@ namespace FlashDevelop.Managers
                         handler.AfterTheming();
                         break;
                     case MainForm _:
+                        Globals.MainForm.ApplyShellThemeColors();
                         var ne = new NotifyEvent(EventType.ApplyTheme);
                         EventManager.DispatchEvent(PluginBase.MainForm, ne);
                         Globals.MainForm.AdjustAllImages();

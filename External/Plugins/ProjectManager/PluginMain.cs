@@ -285,7 +285,7 @@ namespace ProjectManager
 
             #endregion
 
-            pluginPanel = PluginBase.MainForm.CreateDockablePanel(pluginUI, Guid, Icons.Project.Img, DockState.DockLeft);
+            pluginPanel = PluginBase.MainForm.CreateDockablePanel(pluginUI, Guid, Icons.Project.Img, DockState.DockRight);
             buildQueue = new Queue<string>();
             buildTimer = new Timer {Interval = 500};
             buildTimer.Tick += OnBuildTimerTick;

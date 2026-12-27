@@ -112,6 +112,10 @@ namespace FlashDevelop
         bool activityBarVisible; // VSCode 1.151: activity bar visible toggle
         Panel breadcrumbsBar; // VSCode 1.151: breadcrumbs navigation bar above editor tabs
         bool breadcrumbsVisible; // VSCode 1.151: breadcrumbs bar toggle from theme key
+        Panel editorArea;
+        Panel contentArea;
+        ToolStripTextBox quickSearchBox;
+        bool statusBarRunning;
 
         /* Dialogs */
         PrintDialog printDialog;
@@ -837,7 +841,7 @@ namespace FlashDevelop
                     else Directory.CreateDirectory(userPluginDir);
                 }
                 LayoutManager.BuildLayoutSystems(FileNameHelper.LayoutData);
-                MoveRightPanesToLeft();
+                ShowLegacyLayoutGuidanceIfNeeded();
                 ShortcutManager.LoadCustomShortcuts();
                 ArgumentDialog.LoadCustomArguments();
                 ClipboardManager.Initialize(this);
@@ -850,29 +854,26 @@ namespace FlashDevelop
         }
 
         /// <summary>
-        /// VS Code style: keep every tool panel on the left side of the editor.
+        /// Keeps older user layouts untouched, but points users of the old left-docked
+        /// VS Code layout to the saved layout file so they can reset it deliberately.
         /// </summary>
-        void MoveRightPanesToLeft()
+        void ShowLegacyLayoutGuidanceIfNeeded()
         {
             try
             {
-                var rightPanes = DockPanel.Panes.Where(p => p.DockState == DockState.DockRight).ToArray();
-                if (rightPanes.Length == 0) return;
-                DockPane target = rightPanes[0];
-                target.DockState = DockState.DockLeft;
-                foreach (var pane in rightPanes)
-                {
-                    if (pane == target) continue;
-                    foreach (DockContent content in pane.Contents.Cast<DockContent>().ToArray())
-                    {
-                        content.Pane = target;
-                    }
-                }
-                if (target.Contents.Count > 0) target.ActiveContent = target.Contents[0];
+                if (!File.Exists(FileNameHelper.LayoutData)) return;
+                var hasLeftPanes = DockPanel.Panes.Any(p => p.DockState == DockState.DockLeft && p.Contents.Count > 0);
+                var hasRightPanes = DockPanel.Panes.Any(p => p.DockState == DockState.DockRight && p.Contents.Count > 0);
+                if (!hasLeftPanes || hasRightPanes) return;
+                var message = "The saved layout still uses the legacy left-docked layout and was kept unchanged. "
+                    + "To reset to the Visual Studio 2026 layout, close FlashDevelop and delete or rename: "
+                    + FileNameHelper.LayoutData;
+                TraceManager.Add(message, TraceType.Info);
+                if (StatusLabel != null) StatusLabel.ToolTipText = message;
             }
-            catch (Exception ex)
+            catch
             {
-                ErrorManager.ShowError(ex);
+                // Never let layout guidance block startup.
             }
         }
 
@@ -926,14 +927,14 @@ namespace FlashDevelop
             EditorMenu.Renderer = new DockPanelStripRenderer(false);
             MenuStrip.Renderer = new DockPanelStripRenderer(false);
             ToolStrip.Renderer = new DockPanelStripRenderer(false);
-            // VSCode-style flatter toolbar: reduced padding, slightly taller for breathing room
-            var toolbarPadding = ParseThemePadding("Layout.ToolbarPadding", new Padding(2, 2, 0, 2));
+            // Fluent toolbar: 4px rhythm with a little vertical breathing room
+            var toolbarPadding = ParseThemePadding("Layout.ToolbarPadding", new Padding(4, 3, 4, 3));
             ToolStrip.Padding = toolbarPadding;
             ToolStrip.AutoSize = true;
-            ToolStrip.Size = new Size(500, 28);
+            ToolStrip.Size = new Size(500, 30);
             ToolStrip.Stretch = true;
             MenuStrip.AutoSize = true;
-            MenuStrip.Padding = new Padding(2, 1, 0, 1);
+            MenuStrip.Padding = new Padding(4, 2, 4, 2);
             StatusStrip.AutoSize = true;
             StatusStrip.Padding = new Padding(4, 2, 4, 2);
             // Apply dialog padding/margin from theme keys (Dialog.Padding=6, Dialog.Margin=3)
@@ -943,15 +944,22 @@ namespace FlashDevelop
             // Adjust split panel margins from theme key
             var splitPanelMargin = ParseThemePadding("SplitPanel.Margin", new Padding(2, 2, 2, 2));
             ApplySplitPanelMargin(splitPanelMargin);
-            // VSCode 1.151: menu hidden by default, Alt toggles it (menuBarAutoHide theme key)
-            if (ThemeManager.GetThemeValue("Layout.MenuBarAutoHide") == "True")
+            // VS 2026 defaults: menu always visible and no activity bar unless the theme opts in
+            menuBarAutoHide = GetThemeFlag("Layout.MenuBarAutoHide", false);
+            if (menuBarAutoHide) MenuStrip.Visible = false;
+            activityBarVisible = GetThemeFlag("Layout.ActivityBarVisible", false);
+            breadcrumbsVisible = GetThemeFlag("Layout.BreadcrumbsVisible", false);
+            // Minimal quick search entry on the standard toolbar (Enter opens QuickFind)
+            quickSearchBox = new ToolStripTextBox
             {
-                menuBarAutoHide = true;
-                MenuStrip.Visible = false;
-            }
-            // VS Code 1.151 layout flags (read here, applied after the controls exist below)
-            activityBarVisible = GetThemeFlag("Layout.ActivityBarVisible", true);
-            breadcrumbsVisible = GetThemeFlag("Layout.BreadcrumbsVisible", true);
+                Name = "quickSearchBox",
+                Alignment = ToolStripItemAlignment.Right,
+                AutoSize = false,
+                Width = ScaleHelper.Scale(180),
+                ToolTipText = "Quick Search (Enter)"
+            };
+            quickSearchBox.KeyDown += QuickSearchBox_KeyDown;
+            ToolStrip.Items.Add(quickSearchBox);
             // 
             // openFileDialog
             //
@@ -1066,15 +1074,15 @@ namespace FlashDevelop
             AllowDrop = true;
             Name = "MainForm";
             Text = DistroConfig.DISTRIBUTION_NAME;
-            // VS Code layout: activity bar (left) | breadcrumbs over dock area
-            var editorArea = new Panel
+            // VS 2026 layout: shell gutter (left) | breadcrumbs over dock cards
+            editorArea = new Panel
             {
                 Name = "editorArea",
                 Dock = DockStyle.Fill
             };
             editorArea.Controls.Add(DockPanel);
             editorArea.Controls.Add(breadcrumbsBar);
-            var contentArea = new Panel
+            contentArea = new Panel
             {
                 Name = "contentArea",
                 Dock = DockStyle.Fill
@@ -1097,6 +1105,18 @@ namespace FlashDevelop
             GotFocus += OnMainFormGotFocus;
             Resize += OnMainFormResize;
             ScintillaManager.ConfigurationLoaded += ApplyAllSettings;
+            ApplyShellThemeColors();
+        }
+
+        /// <summary>
+        /// Handles Enter in the toolbar quick search box.
+        /// </summary>
+        void QuickSearchBox_KeyDown(object sender, KeyEventArgs e)
+        {
+            if (e.KeyCode != Keys.Enter) return;
+            e.SuppressKeyPress = true;
+            if (!string.IsNullOrEmpty(quickSearchBox.Text)) SetFindText(quickSearchBox, quickSearchBox.Text);
+            QuickFind(this, EventArgs.Empty);
         }
 
         #endregion
@@ -1981,6 +2001,16 @@ namespace FlashDevelop
         }
 
         /// <summary>
+        /// Reads an integer theme token with a fallback when missing or invalid.
+        /// </summary>
+        static int GetThemeInt(string id, int fallback)
+        {
+            var value = ThemeManager.GetThemeValue(id);
+            if (value is null) return fallback;
+            return int.TryParse(value.Trim(), out var parsed) ? parsed : fallback;
+        }
+
+        /// <summary>
         /// Parses a theme padding value from a comma-separated string "left,top,right,bottom" or a single value "all".
         /// Returns the fallback when the key is missing or unparseable.
         /// </summary>
@@ -2035,6 +2065,86 @@ namespace FlashDevelop
             DockPanel.DockPadding.Right = margin.Right;
             DockPanel.DockPadding.Bottom = margin.Bottom;
         }
+
+        /// <summary>
+        /// Applies the shell colors, layout flags and gutter spacing from the active theme.
+        /// Called on startup and whenever the theme changes.
+        /// </summary>
+        public void ApplyShellThemeColors()
+        {
+            if (InvokeRequired)
+            {
+                BeginInvoke((Action)ApplyShellThemeColors);
+                return;
+            }
+            var chrome = GetThemeColor("MenuStrip.BackColor", Color.FromArgb(0x1E, 0x1E, 0x1E));
+            var defaultShell = IsDarkColor(chrome) ? Color.FromArgb(0x14, 0x14, 0x14) : Color.FromArgb(0xEA, 0xEA, 0xEA);
+            var shell = GetThemeColor("Shell.FrameBackColor", defaultShell);
+            var toolbar = GetThemeColor("ToolStrip.BackColor", chrome);
+            var status = GetThemeColor("StatusStrip.BackColor", chrome);
+            var cardGap = ScaleHelper.Scale(Math.Max(0, GetThemeInt("Layout.CardGap", 4)));
+
+            menuBarAutoHide = GetThemeFlag("Layout.MenuBarAutoHide", false);
+            activityBarVisible = GetThemeFlag("Layout.ActivityBarVisible", false);
+            breadcrumbsVisible = GetThemeFlag("Layout.BreadcrumbsVisible", false);
+
+            if (MenuStrip != null)
+            {
+                MenuStrip.BackColor = chrome;
+                MenuStrip.Visible = !menuBarAutoHide;
+            }
+            if (ToolStrip != null) ToolStrip.BackColor = toolbar;
+            if (ToolStripPanel != null) ToolStripPanel.BackColor = chrome;
+            if (contentArea != null)
+            {
+                contentArea.BackColor = shell;
+                contentArea.Padding = new Padding(cardGap);
+            }
+            if (editorArea != null) editorArea.BackColor = shell;
+            if (activityBar != null)
+            {
+                activityBar.Visible = activityBarVisible;
+                activityBar.BackColor = GetThemeColor("ActivityBar.BackColor", shell);
+            }
+            if (breadcrumbsBar != null)
+            {
+                breadcrumbsBar.BackColor = GetThemeColor("Breadcrumbs.BackColor", shell);
+                breadcrumbsBar.Visible = breadcrumbsVisible;
+                if (breadcrumbsVisible) UpdateBreadcrumbs();
+            }
+            UpdateStatusBarState(statusBarRunning);
+        }
+
+        /// <summary>
+        /// Updates the status bar colors while a build/run process is active.
+        /// </summary>
+        public void UpdateStatusBarState(bool isRunning)
+        {
+            statusBarRunning = isRunning;
+            if (StatusStrip is null) return;
+            if (InvokeRequired)
+            {
+                BeginInvoke((Action)(() => UpdateStatusBarState(isRunning)));
+                return;
+            }
+            if (StatusStrip.IsDisposed) return;
+            var back = isRunning
+                ? GetThemeColor("StatusStrip.RunningBack", Color.FromArgb(0x5C, 0x4F, 0xB3))
+                : GetThemeColor("StatusStrip.BackColor", Color.FromArgb(0x1E, 0x1E, 0x1E));
+            var fore = isRunning
+                ? GetThemeColor("StatusStrip.RunningFore", Color.White)
+                : GetThemeColor("StatusStrip.ForeColor", Color.FromArgb(0xF0, 0xF0, 0xF0));
+            if (StatusStrip.BackColor != back) StatusStrip.BackColor = back;
+            if (StatusStrip.ForeColor != fore) StatusStrip.ForeColor = fore;
+            if (StatusLabel != null) StatusLabel.ForeColor = fore;
+            if (ProgressLabel != null) ProgressLabel.ForeColor = fore;
+            StatusStrip.Invalidate();
+        }
+
+        /// <summary>
+        /// Returns true when the color is dark enough to need light foregrounds.
+        /// </summary>
+        internal static bool IsDarkColor(Color color) => (0.299 * color.R + 0.587 * color.G + 0.114 * color.B) < 128;
 
         /// <summary>
         /// Gets a theme flag value.
@@ -4397,10 +4507,12 @@ namespace FlashDevelop
                 var arguments = args.Substring(position + 1);
                 TraceManager.Add($"{message2} {fileName} {arguments}", (int)TraceType.ProcessStart);
                 processRunner.Run(fileName, arguments);
+                UpdateStatusBarState(processRunner.IsRunning);
                 ButtonManager.UpdateFlaggedButtons();
             }
             catch (Exception ex)
             {
+                UpdateStatusBarState(false);
                 ErrorManager.ShowError(ex);
             }
         }
@@ -4425,6 +4537,7 @@ namespace FlashDevelop
             {
                 var result = $"Done({exitCode})";
                 TraceManager.Add(result, TraceType.ProcessEnd);
+                UpdateStatusBarState(false);
                 var te = new TextEvent(EventType.ProcessEnd, result);
                 EventManager.DispatchEvent(this, te);
                 ButtonManager.UpdateFlaggedButtons();
@@ -4442,6 +4555,7 @@ namespace FlashDevelop
         public void KillProcess()
         {
             if (processRunner.IsRunning) processRunner.KillProcess();
+            UpdateStatusBarState(false);
         }
 
         /// <summary>
