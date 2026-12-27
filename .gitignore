@@ -6,6 +6,7 @@ desktop.ini
 *.userprefs
 *.swp
 *~
+/docs
 
 # --- Visual Studio / MSBuild ---
 .vs/
