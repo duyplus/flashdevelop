@@ -5,23 +5,23 @@
 			<lexer name="batch" style-bits="7" />
 			<file-extensions>bat,cmd</file-extensions>
 			<!-- COLORING_START -->
-			<editor-style caret-fore="0x000000" caretline-back="0xececec" selection-fore="0xffffff" selection-back="0x3399ff" colorize-marker-back="true" margin-fore="0xffffff" margin-back="0xffffff" marker-back="0xbcbcbc" />
+			<editor-style caret-fore="0xDCDCDC" caretline-back="0x2A2A2A" selection-fore="0xFFFFFF" selection-back="0x264F78" colorize-marker-back="false" margin-fore="0x6E7681" margin-back="0x1F1F1F" marker-back="0x2A2A2A" />
 			<use-styles>
-				<style name="default" fore="0x000033" back="0xffffff" size="9" font="Consolas,Courier New,monospace" bold="false" />
-				<style name="comment" fore="0x008000" />
-				<style name="word" />
-				<style name="label" fore="0xffffff" back="0x00a0ff" eolfilled="true" />
-				<style name="hide" fore="0xFF00FF" />
-				<style name="command" fore="0x000099" />
-				<style name="identifier" fore="0xa31515" />
-				<style name="operator" />
-				<style name="gdefault" fore="0xefece9" />
-				<style name="linenumber" fore="0x666666" />
-				<style name="bracelight" fore="0x0000cc" back="0xcdcdff" bold="true" />
-				<style name="bracebad" bold="true" />
-				<style name="controlchar" fore="0xffffff" />
-				<style name="indentguide" fore="0xc0c0c0" />
-				<style name="lastpredefined" fore="0x666666" />
+				<style name="default" fore="0xDCDCDC" back="0x1F1F1F" size="9" font="Consolas,Courier New,monospace" bold="false" />
+				<style name="comment" fore="0x57A64A" />
+				<style name="word"  fore="0x569CD6"/>
+				<style name="label" fore="0xFFFFFF" back="0x5C4FB3" eolfilled="true" />
+				<style name="hide" fore="0xC586C0" />
+				<style name="command" fore="0x569CD6" />
+				<style name="identifier" fore="0x9CDCFE" />
+				<style name="operator"  fore="0xD4D4D4"/>
+				<style name="gdefault" fore="0x6E7681" />
+				<style name="linenumber" fore="0x6E7681" />
+				<style name="bracelight" fore="0xDCDCDC" back="0x3D3D3D" bold="true" />
+				<style name="bracebad" bold="true"  fore="0xFFFFFF" back="0xA4262C"/>
+				<style name="controlchar" fore="0xF48771" />
+				<style name="indentguide" fore="0x404040" />
+				<style name="lastpredefined" fore="0x6E7681" />
 			</use-styles>
 			<!-- COLORING_END -->
 		</language>

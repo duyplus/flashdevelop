@@ -18,21 +18,24 @@ namespace FlashDevelop.Helpers
         static extern int DwmSetWindowAttribute(IntPtr hwnd, int attr, ref int attrValue, int attrSize);
 
         /// <summary>
-        /// Enable the dark title bar for the given form's window. Safe to call
-        /// before the handle exists (no-op) and on older Windows (no-op).
+        /// Apply dark or light title bar mode for the given form's window so the
+        /// non-client title bar matches the current UI theme. Safe to call before
+        /// the handle exists (no-op) and on older Windows (no-op).
         /// </summary>
-        public static void ApplyDarkTitleBar(Form form)
+        /// <param name="form">The form whose title bar should be styled.</param>
+        /// <param name="isDark">True for a dark title bar, false for a light one.</param>
+        public static void ApplyDarkTitleBar(Form form, bool isDark = true)
         {
             try
             {
                 if (form is null) return;
                 if (!form.IsHandleCreated)
                 {
-                    form.HandleCreated += (s, e) => ApplyDarkTitleBar(form);
+                    form.HandleCreated += (s, e) => ApplyDarkTitleBar(form, isDark);
                     return;
                 }
                 IntPtr hwnd = form.Handle;
-                int value = 1;
+                int value = isDark ? 1 : 0;
                 if (DwmSetWindowAttribute(hwnd, DWMWA_USE_IMMERSIVE_DARK_MODE, ref value, sizeof(int)) != 0)
                 {
                     // Fall back to attribute 19 for Windows 10 versions before 20H1

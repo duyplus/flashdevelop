@@ -27,29 +27,29 @@
 				<keyword key="2" class="ml-additional-keywords" />
 			</use-keywords>
 			<!-- COLORING_START -->
-			<editor-style caret-fore="0x000000" caretline-back="0xececec" selection-fore="0xffffff" selection-back="0x3399ff" colorize-marker-back="true" margin-fore="0xffffff" margin-back="0xffffff" marker-back="0xbcbcbc" />
+			<editor-style caret-fore="0xDCDCDC" caretline-back="0x2A2A2A" selection-fore="0xFFFFFF" selection-back="0x264F78" colorize-marker-back="false" margin-fore="0x6E7681" margin-back="0x1F1F1F" marker-back="0x2A2A2A" />
 			<use-styles>
-				<style name="default" fore="0x000000" back="0xffffff" size="9" font="Consolas,Courier New,monospace" />
-				<style name="identifier" />
-				<style name="tagname" fore="0x000099" />
-				<style name="keyword" fore="0x0060ff" />
-				<style name="keyword2" fore="0x000099" />
-				<style name="keyword3" fore="0x000099" />
-				<style name="operator" />
-				<style name="number" fore="0x000099" />
-				<style name="char" fore="0x000099" />
-				<style name="string" fore="0xa31515" />
-				<style name="comment" fore="0x008000" />
-				<style name="comment1" fore="0x008000" />
-				<style name="comment2" fore="0x008000" />
-				<style name="comment3" fore="0x008000" />
-				<style name="gdefault" fore="0xc0c0c0" />
-				<style name="linenumber" fore="0x666666" />
-				<style name="bracelight" fore="0x0000cc" back="0xcdcdff" bold="true" />
-				<style name="bracebad" bold="true" />
-				<style name="controlchar" fore="0xffffff" />
-				<style name="indentguide" fore="0xc0c0c0" />
-				<style name="lastpredefined" fore="0x666666" />
+				<style name="default" fore="0xDCDCDC" back="0x1F1F1F" size="9" font="Consolas,Courier New,monospace" />
+				<style name="identifier"  fore="0x9CDCFE"/>
+				<style name="tagname" fore="0x4EC9B0" />
+				<style name="keyword" fore="0x569CD6" />
+				<style name="keyword2" fore="0x569CD6" />
+				<style name="keyword3" fore="0x569CD6" />
+				<style name="operator"  fore="0xD4D4D4"/>
+				<style name="number" fore="0xB5CEA8" />
+				<style name="char" fore="0xD69D85" />
+				<style name="string" fore="0xD69D85" />
+				<style name="comment" fore="0x57A64A" />
+				<style name="comment1" fore="0x57A64A" />
+				<style name="comment2" fore="0x57A64A" />
+				<style name="comment3" fore="0x57A64A" />
+				<style name="gdefault" fore="0x6E7681" />
+				<style name="linenumber" fore="0x6E7681" />
+				<style name="bracelight" fore="0xDCDCDC" back="0x3D3D3D" bold="true" />
+				<style name="bracebad" bold="true"  fore="0xFFFFFF" back="0xA4262C"/>
+				<style name="controlchar" fore="0xF48771" />
+				<style name="indentguide" fore="0x404040" />
+				<style name="lastpredefined" fore="0x6E7681" />
 			</use-styles>
 			<!-- COLORING_END -->
 		</language>

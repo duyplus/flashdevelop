@@ -31,7 +31,7 @@ using WeifenLuo.WinFormsUI.Docking;
 
 namespace FlashDevelop
 {
-    public class MainForm : Form, IMainForm, IMessageFilter
+    public class MainForm : Form, IMainForm, IMessageFilter, IEventHandler
     {
         #region Constructor
 
@@ -55,6 +55,8 @@ namespace FlashDevelop
                 using (StartupProfiler.Measure("MainForm.InitializeMainForm")) InitializeMainForm();
                 using (StartupProfiler.Measure("MainForm.InitializeGraphics")) InitializeGraphics();
                 Application.AddMessageFilter(this);
+                // React to live theme switches so the title bar polarity follows the theme.
+                EventManager.AddEventHandler(this, EventType.ApplyTheme);
             }
             else Load += MainFormLoaded;
         }
@@ -69,8 +71,23 @@ namespace FlashDevelop
             base.OnShown(e);
             if (dpiHelper is null && IsHandleCreated)
                 dpiHelper = new DpiRelayoutHelper(this);
-            // Dark title bar to match the dark UI theme (Windows 10 20H1+)
-            FlashDevelop.Helpers.DarkTitleBarHelper.ApplyDarkTitleBar(this);
+            // Dark title bar to match the dark UI theme (Windows 10 20H1+). Follows
+            // the luminance of Chrome.BackColor so a light theme gets a light title bar.
+            var chrome = GetThemeColor("Chrome.BackColor", Color.FromArgb(0x1E, 0x1E, 0x1E));
+            FlashDevelop.Helpers.DarkTitleBarHelper.ApplyDarkTitleBar(this, IsDarkColor(chrome));
+        }
+
+        /// <summary>
+        /// Handles global events. Keeps the title bar polarity in sync when the
+        /// theme is switched live (ApplyTheme).
+        /// </summary>
+        public void HandleEvent(object sender, NotifyEvent e, HandlingPriority priority)
+        {
+            if (e.Type == EventType.ApplyTheme)
+            {
+                var chrome = GetThemeColor("Chrome.BackColor", Color.FromArgb(0x1E, 0x1E, 0x1E));
+                FlashDevelop.Helpers.DarkTitleBarHelper.ApplyDarkTitleBar(this, IsDarkColor(chrome));
+            }
         }
 
         /// <summary>
@@ -2389,7 +2406,8 @@ namespace FlashDevelop
         void BreadcrumbsBar_Paint(object sender, PaintEventArgs e)
         {
             if (breadcrumbsBar is null) return;
-            using var pen = new Pen(Color.FromArgb(0x2A, 0x2B, 0x2C));
+            Color border = GetThemeColor("Border.SubtleColor", Color.FromArgb(0x2A, 0x2B, 0x2C));
+            using var pen = new Pen(border);
             e.Graphics.DrawLine(pen, 0, breadcrumbsBar.Height - 1, breadcrumbsBar.Width, breadcrumbsBar.Height - 1);
         }
 
