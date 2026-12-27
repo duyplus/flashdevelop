@@ -13,9 +13,23 @@ namespace FlashDevelop.Utilities
     internal class PluginServices
     {
         public static List<string> KnownDLLs = new List<string>();
+        static readonly HashSet<string> knownDllSet = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         public static List<AvailablePlugin> AvailablePlugins = new List<AvailablePlugin>();
         public static int REQUIRED_API_LEVEL = 1;
-        
+
+        /// <summary>
+        /// Checks whether the given referenced assembly names contain the target name.
+        /// </summary>
+        internal static bool ReferencesAssembly(string[] referencedNames, string targetName)
+        {
+            if (referencedNames == null) return false;
+            foreach (var name in referencedNames)
+            {
+                if (string.Equals(name, targetName, StringComparison.OrdinalIgnoreCase)) return true;
+            }
+            return false;
+        }
+
         /// <summary>
         /// Finds plugins from the specified folder
         /// </summary>
@@ -25,9 +39,10 @@ namespace FlashDevelop.Utilities
             foreach (var fileName in Directory.GetFiles(directory, "*.dll"))
             {
                 var name = Path.GetFileNameWithoutExtension(fileName);
-                if (name != nameof(PluginCore) && !KnownDLLs.Contains(name))
+                if (name != nameof(PluginCore) && !knownDllSet.Contains(name))
                 {
                     KnownDLLs.Add(name);
+                    knownDllSet.Add(name);
                     AddPlugin(fileName);
                 }
             }
@@ -80,6 +95,12 @@ namespace FlashDevelop.Utilities
                     : null)
                 {
                     Assembly pluginAssembly = Assembly.LoadFrom(fileName);
+                    var pluginName = Path.GetFileNameWithoutExtension(fileName);
+                    if (!ReferencesPluginCore(pluginAssembly))
+                    {
+                        FlashDevelop.Helpers.StartupProfiler.Mark("PluginServices.NotAPlugin:" + pluginName);
+                        return;
+                    }
                     bool foundPlugin = false;
                     foreach (Type pluginType in pluginAssembly.GetTypes())
                     {
@@ -89,7 +110,7 @@ namespace FlashDevelop.Utilities
                         foundPlugin = true;
                         var newPlugin = new AvailablePlugin(fileName)
                         {
-                            Instance = (IPlugin) Activator.CreateInstance(pluginAssembly.GetType(pluginType.ToString()))
+                            Instance = (IPlugin) Activator.CreateInstance(pluginType)
                         };
                         if (newPlugin.Instance.Api != REQUIRED_API_LEVEL)
                         {
@@ -103,7 +124,7 @@ namespace FlashDevelop.Utilities
                         }
                         if (!AvailablePlugins.Contains(newPlugin)) AvailablePlugins.Add(newPlugin);
                     }
-                    if (!foundPlugin) FlashDevelop.Helpers.StartupProfiler.Mark("PluginServices.NotAPlugin:" + Path.GetFileNameWithoutExtension(fileName));
+                    if (!foundPlugin) FlashDevelop.Helpers.StartupProfiler.Mark("PluginServices.NotAPlugin:" + pluginName);
                 }
             }
             catch (Exception ex)
@@ -111,6 +132,15 @@ namespace FlashDevelop.Utilities
                 var message = TextHelper.GetString("Info.UnableToLoadPlugin");
                 ErrorManager.ShowWarning(message + " \n" + fileName, ex);
             }
+        }
+
+        static bool ReferencesPluginCore(Assembly assembly)
+        {
+            foreach (var referenced in assembly.GetReferencedAssemblies())
+            {
+                if (string.Equals(referenced.Name, nameof(PluginCore), StringComparison.OrdinalIgnoreCase)) return true;
+            }
+            return false;
         }
     }
 
