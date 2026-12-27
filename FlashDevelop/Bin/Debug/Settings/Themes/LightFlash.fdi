@@ -1,4 +1,10 @@
-### Default.fdi
+### LightFlash.fdi
+
+# Classic light theme with sharp corners (Layout.CornerRadius=0)
+Layout.MenuBarAutoHide=False
+Layout.ActivityBarVisible=False
+Layout.BreadcrumbsVisible=False
+Layout.CornerRadius=0
 
 # FD UI THEME (5.2+)
 

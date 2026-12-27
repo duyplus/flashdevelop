@@ -1,198 +1,260 @@
-### VSCodeDark2026.fdi
+### VS 2026 Dark (Default) Theme for FlashDevelop
 
-# VSCode Dark 2026 Theme for FlashDevelop
-# EXACT colors from VSCode 2026 Dark theme (2026-dark.json)
-# Editor #121314 | Panel/Sidebar #191A1B | Menu #202122 | Border #2A2B2C
-# Foreground #bfbfbf | Accent/focus #3994BC | Button #297AA0 | Error #f48771
+# Visual Studio 2026 Fluent UI palette.
+# Accent #9184EE | Shell #141414 | Chrome #1E1E1E | Editor #1F1F1F
+# Elevated #2A2A2A | Pressed #333333 | Subtle border #2E2E2E | Strong border #3D3D3D
+# Text #F0F0F0 / #A6A6A6
 
-# Explicit accent for renderer (DockPanelStripRenderer.GetAccentColor)
-AccentColor=#3994BC
+# Semantic color tokens
+Shell.FrameBackColor=#141414
+Chrome.BackColor=#1E1E1E
+Editor.BackColor=#1F1F1F
+Elevated.BackColor=#2A2A2A
+Pressed.BackColor=#333333
+Border.SubtleColor=#2E2E2E
+Border.StrongColor=#3D3D3D
+Text.PrimaryColor=#F0F0F0
+Text.SecondaryColor=#A6A6A6
 
-# Layout: hide menu bar by default (Alt reveals, Escape hides)
-Layout.MenuBarAutoHide=True
+# Accent and status bar highlight while a build/run process is active
+AccentColor=#9184EE
+Accent.DefaultColor=#9184EE
+Accent.HoverColor=#A398F2
+Accent.PressedColor=#7B6DD6
+StatusStrip.RunningBack=#5C4FB3
+StatusStrip.RunningFore=#FFFFFF
 
-# Layout: show breadcrumbs navigation bar above editor tabs
-Layout.BreadcrumbsVisible=True
-
-# Toolbar padding (VSCode-style: left,top,right,bottom)
-Layout.ToolbarPadding=2,2,0,2
-
-# Tab padding/gaps for compact tabs (left,top,right,bottom)
-Layout.TabPadding=0,0,0,0
-
-# Split panel margins (left,top,right,bottom)
+# Layout: Visual Studio 2026 shell defaults
+Layout.MenuBarAutoHide=False
+Layout.ActivityBarVisible=False
+Layout.BreadcrumbsVisible=False
+Layout.CornerRadius=6
+Layout.CardGap=4
+Layout.ToolbarPadding=4,3,4,3
+Layout.TabPadding=8,0,8,0
 SplitPanel.Margin=2,2,2,2
-
-# ToolStrip item hover/pressed (exact VSCode 2026 button colors)
-ToolStripItem.HoverBackColor=#297AA0
-ToolStripItem.PressedBackColor=#297AA0
-
-# FD UI THEME (5.2+)
-
-ScrollBar.UseGlobally=True
-
-# Flat, Popup, Standard, System
-ComboBox.FlatStyle=Popup
-
-# Custom scrollbars (scrollbarSlider #A8A9AA)
-ScrollBar.UseCustom=True
-ScrollBar.HotForeColor=#A8A9AA
-ScrollBar.ArrowColor=#A8A9AA
-ScrollBar.HotArrowColor=#3994BC
-ScrollBar.ActiveArrowColor=#3994BC
 
 # Dock panel behavior
 DockPanel.ShowAutoHideContentOn=Hover
+
+# Scrollbars
+ScrollBar.UseGlobally=True
+ScrollBar.UseCustom=True
+ScrollBar.BackColor=#1F1F1F
+ScrollBar.ForeColor=#4A4A4A
+ScrollBar.HotForeColor=#686868
+ScrollBar.ArrowColor=#A6A6A6
+ScrollBar.HotArrowColor=#686868
+ScrollBar.ActiveArrowColor=#9184EE
+ScrollBar.ActiveForeColor=#9184EE
+ScrollBar.BorderColor=#1F1F1F
+ScrollBar.DisabledBackColor=#262626
+ScrollBar.DisabledBorderColor=#262626
+ScrollBar.CurrentPositionColor=#9184EE
+
+# FD UI THEME (5.2+)
+
+# Flat, Popup, Standard, System
+ComboBox.FlatStyle=Popup
 
 # FD UI THEME (5.1+)
 
 ImageManager.ImageSet=Default
 
-# Tab styling
+# Fluent document tabs and flat auto-hide rail
 VSCodeDockPaneStrip.TabSize=Default
-VSCodeDockPaneStrip.TabStyle=Default
+VSCodeDockPaneStrip.TabStyle=Fluent
+VSCodeAutoHideStrip.TabStyle=Default
 
 # FD UI THEME (5.0+)
 
-### EDIT CONTROLS (panel #191A1B surfaces)
+### EDIT CONTROLS (card surfaces)
 
-ListBox.ForeColor=#bfbfbf
-ListBox.BackColor=#191A1B
+ListBox.ForeColor=#F0F0F0
+ListBox.BackColor=#1F1F1F
+ListBox.BorderColor=#2E2E2E
 
-TextBox.ForeColor=#bfbfbf
-TextBox.BackColor=#121314
+TextBox.ForeColor=#F0F0F0
+TextBox.BackColor=#1F1F1F
+TextBox.BorderColor=#2E2E2E
 
-ListView.ForeColor=#bfbfbf
-ListView.BackColor=#191A1B
+ListView.ForeColor=#F0F0F0
+ListView.BackColor=#1F1F1F
+ListView.BorderColor=#2E2E2E
 
-RichTextBox.ForeColor=#bfbfbf
-RichTextBox.BackColor=#121314
+RichTextBox.ForeColor=#F0F0F0
+RichTextBox.BackColor=#1F1F1F
+RichTextBox.BorderColor=#2E2E2E
 
-FixedTreeView.ForeColor=#bfbfbf
-FixedTreeView.BackColor=#191A1B
+FixedTreeView.ForeColor=#F0F0F0
+FixedTreeView.BackColor=#1F1F1F
+FixedTreeView.BorderColor=#2E2E2E
 
-TreeView.ForeColor=#bfbfbf
-TreeView.BackColor=#191A1B
+TreeView.ForeColor=#F0F0F0
+TreeView.BackColor=#1F1F1F
+TreeView.BorderColor=#2E2E2E
 
-TreeNode.ForeColor=#bfbfbf
-TreeNode.BackColor=#191A1B
+TreeNode.ForeColor=#F0F0F0
+TreeNode.BackColor=#1F1F1F
 
-ProjectTreeView.ForeColor=#bfbfbf
-ProjectTreeView.BackColor=#191A1B
-ProjectTreeView.LibraryTextColor=#79c0ff
-ProjectTreeView.ExternalLibraryTextColor=#d2a8ff
-ProjectTreeView.IncludedLibraryTextColor=#7ee787
+ProjectTreeView.ForeColor=#F0F0F0
+ProjectTreeView.BackColor=#1F1F1F
+ProjectTreeView.BorderColor=#2E2E2E
+ProjectTreeView.LibraryTextColor=#DCDCAA
+ProjectTreeView.ExternalLibraryTextColor=#C586C0
+ProjectTreeView.IncludedLibraryTextColor=#4EC9B0
 
-DataTreeControl.ForeColor=#bfbfbf
-DataTreeControl.BackColor=#191A1B
+DataTreeControl.ForeColor=#F0F0F0
+DataTreeControl.BackColor=#1F1F1F
+DataTreeControl.BorderColor=#2E2E2E
 
-DataGridView.ForeColor=#bfbfbf
-DataGridView.BackColor=#191A1B
-DataGridView.BackgroundColor=#121314
+DataGridView.ForeColor=#F0F0F0
+DataGridView.BackColor=#1F1F1F
+DataGridView.BackgroundColor=#1F1F1F
+DataGridView.BorderColor=#2E2E2E
 
-TreeViewAdv.ForeColor=#bfbfbf
-TreeViewAdv.BackColor=#191A1B
+TreeViewAdv.ForeColor=#F0F0F0
+TreeViewAdv.BackColor=#1F1F1F
+TreeViewAdv.BorderColor=#2E2E2E
 
-RichToolTip.ForeColor=#bfbfbf
-RichToolTip.BackColor=#202122
+RichToolTip.ForeColor=#F0F0F0
+RichToolTip.BackColor=#2A2A2A
+RichToolTip.BorderColor=#3D3D3D
 
-CompletionList.ForeColor=#bfbfbf
-CompletionList.BackColor=#202122
+CompletionList.ForeColor=#F0F0F0
+CompletionList.BackColor=#2A2A2A
+CompletionList.BorderColor=#3D3D3D
 
-MessageBar.ForeColor=#bfbfbf
-MessageBar.BackColor=#202122
+MessageBar.ForeColor=#F0F0F0
+MessageBar.BackColor=#2A2A2A
+MessageBar.BorderColor=#3D3D3D
 
-Panel.ForeColor=#bfbfbf
-Panel.BackColor=#121314
+Panel.ForeColor=#F0F0F0
+Panel.BackColor=#1F1F1F
+Panel.BorderColor=#2E2E2E
 
 ### MAIN INTERFACE
 
 QuickFind.ForeColor=#FFFFFF
-QuickFind.BackColor=#297AA0
+QuickFind.BackColor=#5C4FB3
+QuickFind.ErrorBack=#A4262C
 
-SplitterControl.BackColor=#2A2B2C
-SplitContainer.BackColor=#2A2B2C
-SplitterPanel.BackColor=#2A2B2C
+SplitterControl.BackColor=#141414
+SplitContainer.BackColor=#141414
+SplitterPanel.BackColor=#141414
 
-LinkLabel.ForeColor=#48A0C7
-LinkLabel.BackColor=#121314
+LinkLabel.ForeColor=#9184EE
+LinkLabel.BackColor=#1F1F1F
+LinkLabel.ActiveLinkColor=#A398F2
 
-### MENUS AND TOOLBARS (Actions zone #202122)
+### MENUS AND TOOLBARS
 
-TreeBar.ForeColor=#bfbfbf
-TreeBar.BackColor=#191A1B
+TreeBar.ForeColor=#F0F0F0
+TreeBar.BackColor=#1E1E1E
 
-StatusStrip.ForeColor=#8C8C8C
-StatusStrip.BackColor=#191A1B
+StatusStrip.ForeColor=#F0F0F0
+StatusStrip.BackColor=#1E1E1E
+StatusStrip.BorderColor=#2E2E2E
 
-MenuStrip.ForeColor=#bfbfbf
-MenuStrip.BackColor=#202122
+MenuStrip.ForeColor=#F0F0F0
+MenuStrip.BackColor=#1E1E1E
 
-ToolStrip.ForeColor=#bfbfbf
-ToolStrip.BackColor=#202122
-ToolStrip.3dLightColor=#2A2B2C
-ToolStrip.3dDarkColor=#121314
+ToolStrip.ForeColor=#F0F0F0
+ToolStrip.BackColor=#1E1E1E
+ToolStrip.BorderColor=#2E2E2E
+ToolStrip.3dLightColor=#3D3D3D
+ToolStrip.3dDarkColor=#2E2E2E
 
-ToolStripComboBoxControl.ForeColor=#bfbfbf
-ToolStripComboBoxControl.BackColor=#191A1B
+ToolStripComboBoxControl.ForeColor=#F0F0F0
+ToolStripComboBoxControl.BackColor=#1F1F1F
+ToolStripComboBoxControl.BorderColor=#3D3D3D
+ToolStripComboBoxControl.ActiveBorderColor=#9184EE
 
-ToolStripTextBoxControl.ForeColor=#bfbfbf
-ToolStripTextBoxControl.BackColor=#191A1B
+ToolStripTextBoxControl.ForeColor=#F0F0F0
+ToolStripTextBoxControl.BackColor=#1F1F1F
+ToolStripTextBoxControl.BorderColor=#3D3D3D
+ToolStripTextBoxControl.GrayText=#A6A6A6
 
 ### DOCK SYSTEM
 
-DockPanel.BackColor=#121314
+DockPanel.BackColor=#141414
 
-AutoHideWindowControl.ForeColor=#bfbfbf
-AutoHideWindowControl.BackColor=#191A1B
+AutoHideWindowControl.ForeColor=#F0F0F0
+AutoHideWindowControl.BackColor=#1F1F1F
+AutoHideWindowControl.BorderColor=#2E2E2E
 
-VSCodeDockPaneCaption.ForeColor=#bfbfbf
-VSCodeDockPaneCaption.BackColor=#191A1B
-VSCodeDockPaneCaption.TabGradientStart=#191A1B
-VSCodeDockPaneCaption.TabGradientEnd=#191A1B
+VSCodeDockPaneCaption.ForeColor=#A6A6A6
+VSCodeDockPaneCaption.ActiveForeColor=#F0F0F0
+VSCodeDockPaneCaption.ImageColor=#A6A6A6
+VSCodeDockPaneCaption.ActiveImageColor=#F0F0F0
+VSCodeDockPaneCaption.BackColor=#1E1E1E
+VSCodeDockPaneCaption.ActiveBackColor=#1E1E1E
+VSCodeDockPaneCaption.BorderColor=#2E2E2E
+VSCodeDockPaneCaption.ActiveAccentColor=#9184EE
+VSCodeDockPaneCaption.ButtonHoverBackColor=#2A2A2A
 
-VSCodeDockPaneStrip.ForeColor=#bfbfbf
-VSCodeDockPaneStrip.TabForeColor=#bfbfbf
-VSCodeDockPaneStrip.DocBackColor=#191A1B
-VSCodeDockPaneStrip.ToolBackColor=#191A1B
-VSCodeDockPaneStrip.ToolActiveBackColor=#121314
-VSCodeDockPaneStrip.DocActiveBackColor=#121314
-VSCodeDockPaneStrip.DocInactiveBackColor=#191A1B
-VSCodeDockPaneStrip.TabSeparatorColor=#2A2B2C
-VSCodeDockPaneStrip.TabStripColor=#3994BC
+VSCodeDockPaneStrip.ForeColor=#A6A6A6
+VSCodeDockPaneStrip.TabForeColor=#A6A6A6
+VSCodeDockPaneStrip.ImageColor=#A6A6A6
+VSCodeDockPaneStrip.DocBackColor=#141414
+VSCodeDockPaneStrip.ToolBackColor=#1E1E1E
+VSCodeDockPaneStrip.ToolActiveBackColor=#1F1F1F
+VSCodeDockPaneStrip.DocActiveBackColor=#1F1F1F
+VSCodeDockPaneStrip.DocInactiveBackColor=#181818
+VSCodeDockPaneStrip.DocTabActiveForeColor=#F0F0F0
+VSCodeDockPaneStrip.ToolActiveForeColor=#F0F0F0
+VSCodeDockPaneStrip.DocTabActiveBorder=#333333
+VSCodeDockPaneStrip.DocTabInactiveBorder=#2E2E2E
+VSCodeDockPaneStrip.ToolActiveBorderColor=#333333
+VSCodeDockPaneStrip.ToolBorderColor=#2E2E2E
+VSCodeDockPaneStrip.ToolSeparatorColor=#1F1F1F
+VSCodeDockPaneStrip.TabSeparatorColor=#2E2E2E
+VSCodeDockPaneStrip.DocStripBottomColor=#2E2E2E
+VSCodeDockPaneStrip.TabStripColor=#9184EE
+VSCodeDockPaneStrip.DocActiveAccentColor=#9184EE
+VSCodeDockPaneStrip.ToolActiveAccentColor=#9184EE
 
-VSCodeAutoHideStrip.ForeColor=#bfbfbf
-VSCodeAutoHideStrip.BackColor=#191A1B
-VSCodeAutoHideStrip.BorderColor=#2A2B2C
+VSCodeAutoHideStrip.ForeColor=#A6A6A6
+VSCodeAutoHideStrip.BackColor=#1E1E1E
+VSCodeAutoHideStrip.BorderColor=#333333
+VSCodeAutoHideStrip.TabUnderlineColor=#9184EE
 
 ### DIALOG AND PANEL STYLING
 
 Dialog.Padding=6
 Dialog.Margin=3
 
-# Button styling - 2026 (button.background #297AA0, foreground #FFFFFF)
+# Neutral Fluent buttons
 Button.FlatStyle=Flat
-Button.ActiveBackColor=#2B7DA3
-Button.HoverBackColor=#2B7DA3
-Button.PressedBackColor=#276782
-Button.ForeColor=#FFFFFF
-Button.BorderColor=#297AA0
-Button.HoverBorderColor=#3994BC
-Button.PressedBorderColor=#3994BC
+Button.BackColor=#2D2D30
+Button.ForeColor=#F0F0F0
+Button.BorderColor=#3D3D3D
+Button.ActiveBackColor=#3D3D3D
+Button.HoverBackColor=#3A3A3D
+Button.HoverBorderColor=#9184EE
+Button.PressedBackColor=#252526
+Button.PressedBorderColor=#5A5A5A
+
+# Check boxes
+CheckBox.ForeColor=#F0F0F0
+CheckBox.BackColor=#1F1F1F
+CheckBox.BorderColor=#3D3D3D
 
 # Group box padding and spacing
 GroupBox.Padding=8,10,8,10
 GroupBox.Spacing=5
-GroupBox.TitleForeColor=#bfbfbf
-GroupBox.TitleBackColor=#202122
-GroupBox.TitleBorderColor=#2A2B2C
+GroupBox.TitleForeColor=#F0F0F0
+GroupBox.TitleBackColor=#1E1E1E
+GroupBox.TitleBorderColor=#2E2E2E
 
 # Label improvements
 Label.Padding=0,2,0,2
 Label.MinimumWidth=120
+Label.ForeColor=#F0F0F0
+Label.BackColor=#1F1F1F
 
-# Separator styling (menu.separatorBackground #2A2B2C)
-Separator.LineColor=#2A2B2C
+# Separator styling
+Separator.LineColor=#2E2E2E
 Separator.Thickness=1
 Separator.PaddingTop=4
 Separator.PaddingBottom=4
@@ -215,69 +277,47 @@ DialogExport.Padding=8,8,8,8
 ListViewExport.Padding=4,4,4,4
 ButtonExportSpacing=8
 
-### ACCENT, BORDERS, SCROLLBARS
+### BORDERS, ITEMS, AND MENUS
 
-# Scrollbar (scrollbarSlider background #A8A9AA85 -> solid approx)
-ScrollBar.ForeColor=#A8A9AA
-ScrollBar.BackColor=#121314
-ScrollBar.BorderColor=#121314
-ScrollBar.ActiveForeColor=#3994BC
-ScrollBar.DisabledBackColor=#333536
-ScrollBar.DisabledBorderColor=#333536
-ScrollBar.CurrentPositionColor=#3994BC
+ToolStripSeparator.ForeColor=#2E2E2E
 
-# Borders (#2A2B2C everywhere)
-ToolStrip.BorderColor=#2A2B2C
-DockWindow.BorderColor=#2A2B2C
-DockPanelControl.BorderColor=#2A2B2C
-ToolStripSeparator.ForeColor=#2A2B2C
+ToolStripItem.BackColor=#1E1E1E
+ToolStripItem.ForeColor=#F0F0F0
+ToolStripItem.TextColor=#F0F0F0
+ToolStripItem.ArrowColor=#A6A6A6
+ToolStripItem.HoverBackColor=#2A2A2A
+ToolStripItem.PressedBackColor=#333333
+ToolStripItem.BorderColor=#333333
+ToolStripItem.ActiveAccentColor=#9184EE
 
-# ToolStrip items
-ToolStripItem.ArrowColor=#bfbfbf
-ToolStripItem.TextColor=#bfbfbf
+DockWindow.BorderColor=#333333
+DockPanelControl.BorderColor=#2E2E2E
 
-# Column headers
-ColumnHeader.BackColor=#191A1B
-ColumnHeader.TextColor=#bfbfbf
-ColumnHeader.BorderColor=#2A2B2C
+ColumnHeader.BackColor=#1E1E1E
+ColumnHeader.TextColor=#F0F0F0
+ColumnHeader.BorderColor=#2E2E2E
 
-# ToolStrip comboboxes
-ToolStripComboBoxControl.BorderColor=#2A2B2C
-ToolStripComboBoxControl.ActiveBorderColor=#3994BC
-ToolStripTextBoxControl.BorderColor=#2A2B2C
+ToolStripMenu.BackColor=#1E1E1E
+ToolStripMenu.BorderColor=#2E2E2E
+ToolStripMenu.TitleBackColor=#1E1E1E
+ToolStripMenu.TitleBorderColor=#2E2E2E
+ToolStripMenu.SeparatorColor=#2E2E2E
+ToolStripMenu.DropDownBackColor=#2A2A2A
+ToolStripMenu.DropDownBorderColor=#3D3D3D
+ToolStripMenu.MarginBorderColor=#2E2E2E
+ToolStripMenu.MarginBackColor=#2A2A2A
 
-# Dock pane captions
-VSCodeDockPaneCaption.ActiveForeColor=#bfbfbf
-VSCodeDockPaneCaption.ActiveImageColor=#bfbfbf
-VSCodeDockPaneCaption.ImageColor=#8C8C8C
-VSCodeDockPaneCaption.BorderColor=#2A2B2C
+### BREADCRUMBS BAR (optional, above editor tabs)
 
-# Dock pane strips (tab.activeBorderTop #3994BC)
-VSCodeDockPaneStrip.DocTabActiveBorder=#3994BC
-VSCodeDockPaneStrip.DocTabActiveForeColor=#bfbfbf
-VSCodeDockPaneStrip.DocTabInactiveBorder=#2A2B2C
-VSCodeDockPaneStrip.ToolActiveBorderColor=#3994BC
-VSCodeDockPaneStrip.ToolBorderColor=#2A2B2C
-VSCodeDockPaneStrip.ToolActiveForeColor=#bfbfbf
-VSCodeDockPaneStrip.ToolSeparatorColor=#2A2B2C
-VSCodeDockPaneStrip.ImageColor=#bfbfbf
+Breadcrumbs.BackColor=#1F1F1F
+Breadcrumbs.ForeColor=#A6A6A6
+Breadcrumbs.HoverBackColor=#2A2A2A
+Breadcrumbs.HoverForeColor=#F0F0F0
+Breadcrumbs.ActiveBackColor=#2A2A2A
+Breadcrumbs.ActiveForeColor=#F0F0F0
 
-# Menu styling (menu.background #202122, menu.border #2A2B2C)
-ToolStripMenu.TitleBackColor=#202122
-ToolStripMenu.TitleBorderColor=#2A2B2C
-ToolStripMenu.SeparatorColor=#2A2B2C
-ToolStripMenu.DropDownBackColor=#202122
-ToolStripMenu.DropDownBorderColor=#2A2B2C
-ToolStripMenu.MarginBorderColor=#2A2B2C
-ToolStripMenu.MarginBackColor=#202122
-ToolStripMenu.BorderColor=#2A2B2C
-ToolStripMenu.BackColor=#202122
+### ACTIVITY BAR (hidden by default)
 
-### BREADCRUMBS BAR (above editor tabs)
-
-Breadcrumbs.BackColor=#202122
-Breadcrumbs.ForeColor=#bfbfbf
-Breadcrumbs.HoverBackColor=#3994BC
-Breadcrumbs.HoverForeColor=#bfbfbf
-Breadcrumbs.ActiveBackColor=#3994BC
-Breadcrumbs.ActiveForeColor=#bfbfbf
+ActivityBar.BackColor=#1E1E1E
+ActivityBar.ForeColor=#A6A6A6
+ActivityBar.ActiveColor=#9184EE

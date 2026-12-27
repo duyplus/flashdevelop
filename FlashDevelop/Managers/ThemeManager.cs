@@ -70,8 +70,10 @@ namespace FlashDevelop.Managers
             {
                 if (!File.Exists(file)) return;
                 LoadThemeValues(File.ReadAllLines(file));
-                var currentFile = Path.Combine(PathHelper.ThemesDir, "CURRENT");
-                if (file != currentFile) File.Copy(file, currentFile, true);
+                var currentFile = Path.GetFullPath(Path.Combine(PathHelper.ThemesDir, "CURRENT"));
+                var themeFile = Path.GetFullPath(file);
+                if (!string.Equals(themeFile, currentFile, StringComparison.OrdinalIgnoreCase))
+                    File.Copy(themeFile, currentFile, true);
             }
             catch (Exception ex)
             {
