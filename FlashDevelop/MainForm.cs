@@ -566,7 +566,9 @@ namespace FlashDevelop
                 createdDoc = CreateEditableDocument(file, info.Contents, info.CodePage);
                 ButtonManager.AddNewReopenMenuItem(file);
             }
-            var sci = ((TabbedDocument)createdDoc).SciControl;
+            var tabbedDoc = (TabbedDocument)createdDoc;
+            var sci = tabbedDoc.SciControl;
+            tabbedDoc.SetEncodingInfoCache(info.CodePage, info.Charset, info.ContainsBOM);
             sci.SaveBOM = info.ContainsBOM;
             sci.BeginInvoke((Action)(() =>
             {

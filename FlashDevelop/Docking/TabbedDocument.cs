@@ -29,6 +29,27 @@ namespace FlashDevelop.Docking
         bool isModified;
         FileInfo fileInfo;
 
+        /// <summary>
+        /// Cached encoding metadata of the file on disk (CodePage == -1 when unknown).
+        /// </summary>
+        internal int CachedCodePage { get; private set; } = -1;
+        internal string CachedCharset { get; private set; } = string.Empty;
+        internal bool CachedContainsBOM { get; private set; }
+
+        internal void SetEncodingInfoCache(int codePage, string charset, bool containsBOM)
+        {
+            CachedCodePage = codePage;
+            CachedCharset = charset ?? string.Empty;
+            CachedContainsBOM = containsBOM;
+        }
+
+        internal void ClearEncodingInfoCache()
+        {
+            CachedCodePage = -1;
+            CachedCharset = string.Empty;
+            CachedContainsBOM = false;
+        }
+
         public TabbedDocument()
         {
             focusTimer = new Timer {Interval = 100};
@@ -343,6 +364,7 @@ namespace FlashDevelop.Docking
                 sci.SetSavePoint();
                 RecoveryManager.RemoveTemporaryFile(sci.FileName);
                 fileInfo = new FileInfo(sci.FileName);
+                SetEncodingInfoCache(sci.Encoding.CodePage, sci.Encoding.WebName, sci.SaveBOM);
                 if (otherFile)
                 {
                     ScintillaManager.UpdateControlSyntax(sci);
@@ -408,6 +430,7 @@ namespace FlashDevelop.Docking
                 }
                 InitBookmarks();
                 fileInfo = new FileInfo(sci.FileName);
+                SetEncodingInfoCache(info.CodePage, info.Charset, info.ContainsBOM);
             }
             Globals.MainForm.OnDocumentReload(this);
         }

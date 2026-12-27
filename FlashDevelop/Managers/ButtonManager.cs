@@ -330,43 +330,77 @@ namespace FlashDevelop.Managers
         /// </summary>
         public static string GetActiveEncodingName()
         {
-            if (PluginBase.MainForm.CurrentDocument?.SciControl is {} sci)
+            if (PluginBase.MainForm.CurrentDocument is {} document && document.SciControl is {} sci)
             {
-                var codepage = sci.Encoding.CodePage;
-                var info = FileHelper.GetEncodingFileInfo(sci.FileName);
-                if (codepage == info.CodePage)
+                int fileCodePage = -1;
+                string fileCharset = string.Empty;
+                bool fileContainsBOM = false;
+                if (document is Docking.TabbedDocument tabbed)
                 {
-                    if (ScintillaManager.IsUnicode(info.CodePage))
+                    if (tabbed.CachedCodePage == -1 && !document.IsUntitled && !string.IsNullOrEmpty(sci.FileName))
                     {
-                        string name = "Unicode (" + info.Charset + ")";
-                        return info.ContainsBOM ? name + " (BOM)" : name;
+                        var info = FileHelper.GetEncodingFileInfo(sci.FileName);
+                        if (info.CodePage != -1)
+                        {
+                            tabbed.SetEncodingInfoCache(info.CodePage, info.Charset, info.ContainsBOM);
+                        }
                     }
-                    else
-                    {
-                        string name = TextHelper.GetStringWithoutMnemonics("Label.8Bits");
-                        return name + " (" + info.Charset + ")";
-                    }
+                    fileCodePage = tabbed.CachedCodePage;
+                    fileCharset = tabbed.CachedCharset;
+                    fileContainsBOM = tabbed.CachedContainsBOM;
                 }
-                if (codepage == Encoding.UTF8.CodePage)
+                else
                 {
-                    return GetLabelAsPlainText("Label.UTF8", true, sci.SaveBOM);
+                    var info = FileHelper.GetEncodingFileInfo(sci.FileName);
+                    fileCodePage = info.CodePage;
+                    fileCharset = info.Charset;
+                    fileContainsBOM = info.ContainsBOM;
                 }
-                if (codepage == Encoding.UTF7.CodePage)
-                {
-                    return GetLabelAsPlainText("Label.UTF7", true, sci.SaveBOM);
-                }
-                if (codepage == Encoding.BigEndianUnicode.CodePage)
-                {
-                    return GetLabelAsPlainText("Label.BigEndian", true, sci.SaveBOM);
-                }
-                if (codepage == Encoding.Unicode.CodePage)
-                {
-                    return GetLabelAsPlainText("Label.LittleEndian", true, sci.SaveBOM);
-                }
-                return GetLabelAsPlainText("Label.8Bits", false, false);
+                return FormatEncodingName(sci.Encoding.CodePage, sci.SaveBOM, fileCodePage, fileCharset, fileContainsBOM);
             }
             return TextHelper.GetString("Info.Unknown");
         }
+
+        /// <summary>
+        /// Formats the encoding name shown in the status bar from cached metadata.
+        /// </summary>
+        internal static string FormatEncodingName(int currentCodePage, bool saveBOM, int fileCodePage, string fileCharset, bool fileContainsBOM)
+        {
+            if (fileCodePage != -1 && currentCodePage == fileCodePage)
+            {
+                if (IsUnicodeCodePage(fileCodePage))
+                {
+                    string name = "Unicode (" + fileCharset + ")";
+                    return fileContainsBOM ? name + " (BOM)" : name;
+                }
+                string bitsName = TextHelper.GetStringWithoutMnemonics("Label.8Bits");
+                return bitsName + " (" + fileCharset + ")";
+            }
+            if (currentCodePage == Encoding.UTF8.CodePage)
+            {
+                return GetLabelAsPlainText("Label.UTF8", true, saveBOM);
+            }
+            if (currentCodePage == Encoding.UTF7.CodePage)
+            {
+                return GetLabelAsPlainText("Label.UTF7", true, saveBOM);
+            }
+            if (currentCodePage == Encoding.BigEndianUnicode.CodePage)
+            {
+                return GetLabelAsPlainText("Label.BigEndian", true, saveBOM);
+            }
+            if (currentCodePage == Encoding.Unicode.CodePage)
+            {
+                return GetLabelAsPlainText("Label.LittleEndian", true, saveBOM);
+            }
+            return GetLabelAsPlainText("Label.8Bits", false, false);
+        }
+
+        static bool IsUnicodeCodePage(int codepage)
+            => codepage == Encoding.UTF7.CodePage
+               || codepage == Encoding.UTF8.CodePage
+               || codepage == Encoding.UTF32.CodePage
+               || codepage == Encoding.BigEndianUnicode.CodePage
+               || codepage == Encoding.Unicode.CodePage;
 
         /// <summary>
         /// Gets a label as plain text by removing the accelerator key
