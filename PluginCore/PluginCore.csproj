@@ -1,4 +1,4 @@
-﻿<?xml version="1.0" encoding="utf-8"?>
+<?xml version="1.0" encoding="utf-8"?>
 
 <Project Sdk="Microsoft.NET.Sdk">
 	<PropertyGroup>
@@ -16,6 +16,7 @@
 		<EnableDefaultEmbeddedResourceItems>false</EnableDefaultEmbeddedResourceItems>
 		<AppendTargetFrameworkToOutputPath>false</AppendTargetFrameworkToOutputPath>
 		<AppendRuntimeIdentifierToOutputPath>false</AppendRuntimeIdentifierToOutputPath>
+		<GenerateResourceUsePreserializedResources>true</GenerateResourceUsePreserializedResources>
 	</PropertyGroup>
 	<PropertyGroup Condition=" '$(Configuration)|$(Platform)' == 'Debug|AnyCPU' ">
 		<OutputPath>Bin\Debug\</OutputPath>
@@ -119,6 +120,9 @@
 		</Reference>
 	</ItemGroup>
 	<ItemGroup>
+		<PackageReference Include="System.Resources.Extensions" Version="8.0.0" />
+	</ItemGroup>
+	<ItemGroup>
 		<Service Include="{967B4E0D-AD0C-4609-AB67-0FA40C0206D8}" />
 	</ItemGroup>
 	<ItemGroup>
@@ -132,25 +136,10 @@
 			<Generator>ResXFileCodeGenerator</Generator>
 			<LastGenOutput>Strings.Designer.cs</LastGenOutput>
 		</EmbeddedResource>
-		<EmbeddedResource Include="PluginCore\Resources\de_DE.resx">
-			<SubType>Designer</SubType>
-		</EmbeddedResource>
-		<EmbeddedResource Include="PluginCore\Resources\ko_KR.resx">
-			<SubType>Designer</SubType>
-		</EmbeddedResource>
 		<EmbeddedResource Include="PluginCore\Resources\en_US.resx">
 			<SubType>Designer</SubType>
 		</EmbeddedResource>
-		<EmbeddedResource Include="PluginCore\Resources\eu_ES.resx">
-			<SubType>Designer</SubType>
-		</EmbeddedResource>
-		<EmbeddedResource Include="PluginCore\Resources\ja_JP.resx">
-			<SubType>Designer</SubType>
-		</EmbeddedResource>
 		<EmbeddedResource Include="PluginCore\Resources\MessageBarClose.bmp" />
-		<EmbeddedResource Include="PluginCore\Resources\zh_CN.resx">
-			<SubType>Designer</SubType>
-		</EmbeddedResource>
 	</ItemGroup>
 	<ItemGroup>
 		<Content Include="DockPanelSuite\Resources\DockIndicator_PaneDiamond.png" />

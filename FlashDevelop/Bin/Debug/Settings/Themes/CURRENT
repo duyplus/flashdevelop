@@ -11,6 +11,18 @@ AccentColor=#3994BC
 # Layout: hide menu bar by default (Alt reveals, Escape hides)
 Layout.MenuBarAutoHide=True
 
+# Layout: show breadcrumbs navigation bar above editor tabs
+Layout.BreadcrumbsVisible=True
+
+# Toolbar padding (VSCode-style: left,top,right,bottom)
+Layout.ToolbarPadding=2,2,0,2
+
+# Tab padding/gaps for compact tabs (left,top,right,bottom)
+Layout.TabPadding=0,0,0,0
+
+# Split panel margins (left,top,right,bottom)
+SplitPanel.Margin=2,2,2,2
+
 # ToolStrip item hover/pressed (exact VSCode 2026 button colors)
 ToolStripItem.HoverBackColor=#297AA0
 ToolStripItem.PressedBackColor=#297AA0
@@ -37,8 +49,8 @@ DockPanel.ShowAutoHideContentOn=Hover
 ImageManager.ImageSet=Default
 
 # Tab styling
-VS2005DockPaneStrip.TabSize=Default
-VS2005DockPaneStrip.TabStyle=Default
+VSCodeDockPaneStrip.TabSize=Default
+VSCodeDockPaneStrip.TabStyle=Default
 
 # FD UI THEME (5.0+)
 
@@ -134,24 +146,24 @@ DockPanel.BackColor=#121314
 AutoHideWindowControl.ForeColor=#bfbfbf
 AutoHideWindowControl.BackColor=#191A1B
 
-VS2005DockPaneCaption.ForeColor=#bfbfbf
-VS2005DockPaneCaption.BackColor=#191A1B
-VS2005DockPaneCaption.TabGradientStart=#191A1B
-VS2005DockPaneCaption.TabGradientEnd=#191A1B
+VSCodeDockPaneCaption.ForeColor=#bfbfbf
+VSCodeDockPaneCaption.BackColor=#191A1B
+VSCodeDockPaneCaption.TabGradientStart=#191A1B
+VSCodeDockPaneCaption.TabGradientEnd=#191A1B
 
-VS2005DockPaneStrip.ForeColor=#bfbfbf
-VS2005DockPaneStrip.TabForeColor=#bfbfbf
-VS2005DockPaneStrip.DocBackColor=#191A1B
-VS2005DockPaneStrip.ToolBackColor=#191A1B
-VS2005DockPaneStrip.ToolActiveBackColor=#121314
-VS2005DockPaneStrip.DocActiveBackColor=#121314
-VS2005DockPaneStrip.DocInactiveBackColor=#191A1B
-VS2005DockPaneStrip.TabSeparatorColor=#2A2B2C
-VS2005DockPaneStrip.TabStripColor=#3994BC
+VSCodeDockPaneStrip.ForeColor=#bfbfbf
+VSCodeDockPaneStrip.TabForeColor=#bfbfbf
+VSCodeDockPaneStrip.DocBackColor=#191A1B
+VSCodeDockPaneStrip.ToolBackColor=#191A1B
+VSCodeDockPaneStrip.ToolActiveBackColor=#121314
+VSCodeDockPaneStrip.DocActiveBackColor=#121314
+VSCodeDockPaneStrip.DocInactiveBackColor=#191A1B
+VSCodeDockPaneStrip.TabSeparatorColor=#2A2B2C
+VSCodeDockPaneStrip.TabStripColor=#3994BC
 
-VS2005AutoHideStrip.ForeColor=#bfbfbf
-VS2005AutoHideStrip.BackColor=#191A1B
-VS2005AutoHideStrip.BorderColor=#2A2B2C
+VSCodeAutoHideStrip.ForeColor=#bfbfbf
+VSCodeAutoHideStrip.BackColor=#191A1B
+VSCodeAutoHideStrip.BorderColor=#2A2B2C
 
 ### DIALOG AND PANEL STYLING
 
@@ -235,20 +247,20 @@ ToolStripComboBoxControl.ActiveBorderColor=#3994BC
 ToolStripTextBoxControl.BorderColor=#2A2B2C
 
 # Dock pane captions
-VS2005DockPaneCaption.ActiveForeColor=#bfbfbf
-VS2005DockPaneCaption.ActiveImageColor=#bfbfbf
-VS2005DockPaneCaption.ImageColor=#8C8C8C
-VS2005DockPaneCaption.BorderColor=#2A2B2C
+VSCodeDockPaneCaption.ActiveForeColor=#bfbfbf
+VSCodeDockPaneCaption.ActiveImageColor=#bfbfbf
+VSCodeDockPaneCaption.ImageColor=#8C8C8C
+VSCodeDockPaneCaption.BorderColor=#2A2B2C
 
 # Dock pane strips (tab.activeBorderTop #3994BC)
-VS2005DockPaneStrip.DocTabActiveBorder=#3994BC
-VS2005DockPaneStrip.DocTabActiveForeColor=#bfbfbf
-VS2005DockPaneStrip.DocTabInactiveBorder=#2A2B2C
-VS2005DockPaneStrip.ToolActiveBorderColor=#3994BC
-VS2005DockPaneStrip.ToolBorderColor=#2A2B2C
-VS2005DockPaneStrip.ToolActiveForeColor=#bfbfbf
-VS2005DockPaneStrip.ToolSeparatorColor=#2A2B2C
-VS2005DockPaneStrip.ImageColor=#bfbfbf
+VSCodeDockPaneStrip.DocTabActiveBorder=#3994BC
+VSCodeDockPaneStrip.DocTabActiveForeColor=#bfbfbf
+VSCodeDockPaneStrip.DocTabInactiveBorder=#2A2B2C
+VSCodeDockPaneStrip.ToolActiveBorderColor=#3994BC
+VSCodeDockPaneStrip.ToolBorderColor=#2A2B2C
+VSCodeDockPaneStrip.ToolActiveForeColor=#bfbfbf
+VSCodeDockPaneStrip.ToolSeparatorColor=#2A2B2C
+VSCodeDockPaneStrip.ImageColor=#bfbfbf
 
 # Menu styling (menu.background #202122, menu.border #2A2B2C)
 ToolStripMenu.TitleBackColor=#202122
@@ -260,3 +272,12 @@ ToolStripMenu.MarginBorderColor=#2A2B2C
 ToolStripMenu.MarginBackColor=#202122
 ToolStripMenu.BorderColor=#2A2B2C
 ToolStripMenu.BackColor=#202122
+
+### BREADCRUMBS BAR (above editor tabs)
+
+Breadcrumbs.BackColor=#202122
+Breadcrumbs.ForeColor=#bfbfbf
+Breadcrumbs.HoverBackColor=#3994BC
+Breadcrumbs.HoverForeColor=#bfbfbf
+Breadcrumbs.ActiveBackColor=#3994BC
+Breadcrumbs.ActiveForeColor=#bfbfbf

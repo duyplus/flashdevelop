@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections;
 using System.Collections.Generic;
 using System.ComponentModel;
@@ -104,6 +104,13 @@ namespace FlashDevelop
         ToolStripButton restartButton;
         ProcessRunner processRunner;
         bool menuBarAutoHide; // VSCode 1.151: menu hidden until Alt is pressed
+
+        /* Activity Bar */
+        Panel activityBar;
+        ToolTip activityBarToolTip; // VS Code 1.151: hover tooltips for activity bar glyphs
+        bool activityBarVisible; // VSCode 1.151: activity bar visible toggle
+        Panel breadcrumbsBar; // VSCode 1.151: breadcrumbs navigation bar above editor tabs
+        bool breadcrumbsVisible; // VSCode 1.151: breadcrumbs bar toggle from theme key
 
         /* Dialogs */
         PrintDialog printDialog;
@@ -797,10 +804,38 @@ namespace FlashDevelop
                     else Directory.CreateDirectory(userPluginDir);
                 }
                 LayoutManager.BuildLayoutSystems(FileNameHelper.LayoutData);
+                MoveRightPanesToLeft();
                 ShortcutManager.LoadCustomShortcuts();
                 ArgumentDialog.LoadCustomArguments();
                 ClipboardManager.Initialize(this);
                 UITools.Init();
+            }
+            catch (Exception ex)
+            {
+                ErrorManager.ShowError(ex);
+            }
+        }
+
+        /// <summary>
+        /// VS Code style: keep every tool panel on the left side of the editor.
+        /// </summary>
+        void MoveRightPanesToLeft()
+        {
+            try
+            {
+                var rightPanes = DockPanel.Panes.Where(p => p.DockState == DockState.DockRight).ToArray();
+                if (rightPanes.Length == 0) return;
+                DockPane target = rightPanes[0];
+                target.DockState = DockState.DockLeft;
+                foreach (var pane in rightPanes)
+                {
+                    if (pane == target) continue;
+                    foreach (DockContent content in pane.Contents.Cast<DockContent>().ToArray())
+                    {
+                        content.Pane = target;
+                    }
+                }
+                if (target.Contents.Count > 0) target.ActiveContent = target.Contents[0];
             }
             catch (Exception ex)
             {
@@ -859,7 +894,8 @@ namespace FlashDevelop
             MenuStrip.Renderer = new DockPanelStripRenderer(false);
             ToolStrip.Renderer = new DockPanelStripRenderer(false);
             // VSCode-style flatter toolbar: reduced padding, slightly taller for breathing room
-            ToolStrip.Padding = new Padding(2, 2, 0, 2);
+            var toolbarPadding = ParseThemePadding("Layout.ToolbarPadding", new Padding(2, 2, 0, 2));
+            ToolStrip.Padding = toolbarPadding;
             ToolStrip.AutoSize = true;
             ToolStrip.Size = new Size(500, 28);
             ToolStrip.Stretch = true;
@@ -867,12 +903,22 @@ namespace FlashDevelop
             MenuStrip.Padding = new Padding(2, 1, 0, 1);
             StatusStrip.AutoSize = true;
             StatusStrip.Padding = new Padding(4, 2, 4, 2);
+            // Apply dialog padding/margin from theme keys (Dialog.Padding=6, Dialog.Margin=3)
+            var dialogPadding = ParseThemePadding("Dialog.Padding", new Padding(6));
+            var dialogMargin = ParseThemePadding("Dialog.Margin", new Padding(3));
+            ApplyDialogPadding(dialogPadding, dialogMargin);
+            // Adjust split panel margins from theme key
+            var splitPanelMargin = ParseThemePadding("SplitPanel.Margin", new Padding(2, 2, 2, 2));
+            ApplySplitPanelMargin(splitPanelMargin);
             // VSCode 1.151: menu hidden by default, Alt toggles it (menuBarAutoHide theme key)
             if (ThemeManager.GetThemeValue("Layout.MenuBarAutoHide") == "True")
             {
                 menuBarAutoHide = true;
                 MenuStrip.Visible = false;
             }
+            // VS Code 1.151 layout flags (read here, applied after the controls exist below)
+            activityBarVisible = GetThemeFlag("Layout.ActivityBarVisible", true);
+            breadcrumbsVisible = GetThemeFlag("Layout.BreadcrumbsVisible", true);
             // 
             // openFileDialog
             //
@@ -906,6 +952,49 @@ namespace FlashDevelop
             DockPanel.DockWindows[DockState.Document].Controls.Add(quickFind);
             DockPanel.Dock = DockStyle.Fill;
             DockPanel.Name = "dockPanel";
+            //
+            // activityBar (vertical icon strip on far left)
+            //
+            activityBar = new Panel
+            {
+                Name = "activityBar",
+                Dock = DockStyle.Left,
+                Width = 40,
+                BackColor = ThemeManager.GetThemeColor("ActivityBar.BackColor") == Color.Empty
+                    ? Color.FromArgb(0x19, 0x1A, 0x1B)
+                    : ThemeManager.GetThemeColor("ActivityBar.BackColor"),
+                Visible = activityBarVisible
+            };
+            // VS Code 1.151 activity bar items (vector glyphs, accent strip on active)
+            activityBarToolTip = new ToolTip
+            {
+                InitialDelay = 400,
+                ReshowDelay = 100,
+                AutoPopDelay = 8000,
+                ShowAlways = true
+            };
+            var explorerBtn = CreateActivityBarButton(ActivityBarButton.Glyph.Explorer, "Project");
+            var searchBtn = CreateActivityBarButton(ActivityBarButton.Glyph.Search, null);
+            // Docked Top: the control added last sits at the top, so add bottom-up.
+            activityBar.Controls.Add(searchBtn);
+            activityBar.Controls.Add(explorerBtn);
+            explorerBtn.IsActive = true;
+            //
+            // breadcrumbsBar (thin horizontal bar above editor tabs showing file path breadcrumbs)
+            //
+            breadcrumbsBar = new Panel
+            {
+                Name = "breadcrumbsBar",
+                Dock = DockStyle.Top,
+                Height = 22,
+                BackColor = ThemeManager.GetThemeColor("Breadcrumbs.BackColor") == Color.Empty
+                    ? Color.FromArgb(0x20, 0x21, 0x22)
+                    : ThemeManager.GetThemeColor("Breadcrumbs.BackColor"),
+                Visible = breadcrumbsVisible,
+                Padding = new Padding(6, 0, 0, 0)
+            };
+            breadcrumbsBar.Paint += BreadcrumbsBar_Paint;
+            breadcrumbsBar.MouseClick += BreadcrumbsBar_MouseClick;
             //
             // toolStripStatusLabel
             //
@@ -944,7 +1033,22 @@ namespace FlashDevelop
             AllowDrop = true;
             Name = "MainForm";
             Text = DistroConfig.DISTRIBUTION_NAME;
-            Controls.Add(DockPanel);
+            // VS Code layout: activity bar (left) | breadcrumbs over dock area
+            var editorArea = new Panel
+            {
+                Name = "editorArea",
+                Dock = DockStyle.Fill
+            };
+            editorArea.Controls.Add(DockPanel);
+            editorArea.Controls.Add(breadcrumbsBar);
+            var contentArea = new Panel
+            {
+                Name = "contentArea",
+                Dock = DockStyle.Fill
+            };
+            contentArea.Controls.Add(editorArea);
+            contentArea.Controls.Add(activityBar);
+            Controls.Add(contentArea);
             Controls.Add(ToolStripPanel);
             Controls.Add(StatusStrip);
             MainMenuStrip = MenuStrip;
@@ -1061,6 +1165,8 @@ namespace FlashDevelop
                 EventManager.DispatchEvent(this, ne);
                 if (!ne.Handled) SmartNew(null, null);
             }
+            // Populate breadcrumbs for the document opened at startup (not only on tab change)
+            UpdateBreadcrumbs();
             /**
             * Apply the default loaded theme
             */
@@ -1244,6 +1350,8 @@ namespace FlashDevelop
                 EventManager.DispatchEvent(this, ne);
                 var ce = new NotifyEvent(EventType.Completion);
                 EventManager.DispatchEvent(this, ce);
+                // Update breadcrumbs bar for the newly active document
+                UpdateBreadcrumbs();
             }
             catch (Exception ex)
             {
@@ -1326,6 +1434,81 @@ namespace FlashDevelop
                 OldTabsManager.SaveOldTabDocument(sci.FileName);
             }
             ButtonManager.UpdateFlaggedButtons();
+        }
+
+        /// <summary>
+        /// Creates a VS Code 1.151 style activity bar item wired to the given dock panel,
+        /// with hover/press animation, tooltip, and accent-highlighted active state.
+        /// </summary>
+        /// <param name="glyph">Vector glyph to draw.</param>
+        /// <param name="panelName">Dock panel TabText to toggle, or null for a built-in action.</param>
+        ActivityBarButton CreateActivityBarButton(ActivityBarButton.Glyph glyph, string panelName)
+        {
+            var button = new ActivityBarButton
+            {
+                Icon = glyph,
+                IconColor = GetThemeColor("ActivityBar.ForeColor", Color.FromArgb(0xbf, 0xbf, 0xbf)),
+                AccentColor = GetThemeColor("ActivityBar.ActiveColor", Color.FromArgb(0x39, 0x94, 0xBC)),
+                HoverBackColor = GetThemeColor("ToolStripItem.HoverBackColor", Color.FromArgb(0x29, 0x7A, 0xA0)),
+                // Solid background: a transparent ownerdrawn control can fault inside the
+                // WinForms paint loop, so match the activity bar's colour instead.
+                BackColor = activityBar is null ? Color.FromArgb(0x19, 0x1A, 0x1B) : activityBar.BackColor
+            };
+            button.Click += (s, e) =>
+            {
+                // Only one activity item is highlighted at a time, like VS Code.
+                SetActiveActivityBarItem(button);
+                if (panelName is not null) TogglePanelByName(panelName);
+                else QuickFind(this, EventArgs.Empty);
+            };
+            activityBarToolTip.SetToolTip(button, GetActivityBarToolTip(glyph));
+            return button;
+        }
+
+        /// <summary>
+        /// Marks one activity bar item as active and clears the accent strip on the others.
+        /// </summary>
+        void SetActiveActivityBarItem(ActivityBarButton active)
+        {
+            if (activityBar is null) return;
+            foreach (Control control in activityBar.Controls)
+            {
+                if (control is ActivityBarButton btn) btn.IsActive = ReferenceEquals(btn, active);
+            }
+        }
+
+        /// <summary>
+        /// Human readable tooltip for each activity bar glyph.
+        /// </summary>
+        static string GetActivityBarToolTip(ActivityBarButton.Glyph glyph) => glyph switch
+        {
+            ActivityBarButton.Glyph.Explorer => "Explorer (Ctrl+Alt+P)",
+            ActivityBarButton.Glyph.Search => "Search (Ctrl+F)",
+            ActivityBarButton.Glyph.SourceControl => "Source Control",
+            ActivityBarButton.Glyph.Debug => "Run and Debug",
+            ActivityBarButton.Glyph.Extensions => "Extensions",
+            ActivityBarButton.Glyph.Settings => "Settings",
+            _ => string.Empty
+        };
+
+        /// <summary>
+        /// Toggles a dockable panel by its title/text name from the activity bar.
+        /// Searches the DockPanel contents for a matching panel and toggles its visibility.
+        /// </summary>
+        void TogglePanelByName(string panelName)
+        {
+            if (DockPanel is null) return;
+            foreach (var content in DockPanel.Contents)
+            {
+                if (content is DockContent dc && string.Equals(dc.TabText, panelName, StringComparison.OrdinalIgnoreCase))
+                {
+                    if (dc.DockState == DockState.Hidden)
+                        dc.Show(DockPanel);
+                    else
+                        dc.Hide();
+                    return;
+                }
+            }
         }
 
         /// <summary>
@@ -1753,6 +1936,62 @@ namespace FlashDevelop
         }
 
         /// <summary>
+        /// Parses a theme padding value from a comma-separated string "left,top,right,bottom" or a single value "all".
+        /// Returns the fallback when the key is missing or unparseable.
+        /// </summary>
+        static Padding ParseThemePadding(string id, Padding fallback)
+        {
+            var value = ThemeManager.GetThemeValue(id);
+            if (string.IsNullOrEmpty(value)) return fallback;
+            var parts = value.Split(',');
+            try
+            {
+                if (parts.Length == 1)
+                {
+                    var n = int.Parse(parts[0].Trim());
+                    return new Padding(n);
+                }
+                if (parts.Length == 4)
+                {
+                    return new Padding(
+                        int.Parse(parts[0].Trim()),
+                        int.Parse(parts[1].Trim()),
+                        int.Parse(parts[2].Trim()),
+                        int.Parse(parts[3].Trim()));
+                }
+            }
+            catch { }
+            return fallback;
+        }
+
+        /// <summary>
+        /// Applies dialog padding/margin to all child dialogs via theme keys.
+        /// </summary>
+        void ApplyDialogPadding(Padding padding, Padding margin)
+        {
+            foreach (Control c in Controls)
+            {
+                if (c is Form form)
+                {
+                    form.Padding = padding;
+                    form.Margin = margin;
+                }
+            }
+        }
+
+        /// <summary>
+        /// Applies split panel margins to the dock panel via theme key.
+        /// </summary>
+        void ApplySplitPanelMargin(Padding margin)
+        {
+            DockPanel.DockPadding.All = 0;
+            DockPanel.DockPadding.Left = margin.Left;
+            DockPanel.DockPadding.Top = margin.Top;
+            DockPanel.DockPadding.Right = margin.Right;
+            DockPanel.DockPadding.Bottom = margin.Bottom;
+        }
+
+        /// <summary>
         /// Gets a theme flag value.
         /// </summary>
         public bool GetThemeFlag(string id) => GetThemeFlag(id, false);
@@ -1776,6 +2015,225 @@ namespace FlashDevelop
         /// Sets if child controls should use theme.
         /// </summary>
         public void SetUseTheme(object obj, bool use) => ThemeManager.SetUseTheme(obj, use);
+
+        /// <summary>
+        /// Updates the breadcrumbs navigation bar for the currently active document.
+        /// Shows the file path as clickable breadcrumb segments (e.g. Project > Folder > File.cs).
+        /// </summary>
+        public void UpdateBreadcrumbs()
+        {
+            if (!breadcrumbsVisible || breadcrumbsBar is null) return;
+            breadcrumbsBar.Controls.Clear();
+
+            var document = CurrentDocument;
+            if (document is null || string.IsNullOrEmpty(document.FileName))
+            {
+                breadcrumbsBar.Visible = false;
+                return;
+            }
+
+            var fileName = document.FileName;
+            var projectRoot = GetProjectRootForFile(fileName);
+            var parts = GetBreadcrumbsParts(fileName, projectRoot);
+
+            if (parts.Length == 0)
+            {
+                breadcrumbsBar.Visible = false;
+                return;
+            }
+
+            breadcrumbsBar.Visible = true;
+
+            int x = breadcrumbsBar.Padding.Left;
+            var hoverColor = GetThemeColor("Breadcrumbs.HoverBackColor", Color.FromArgb(0x39, 0x94, 0xBC));
+            var textColor = GetThemeColor("Breadcrumbs.ForeColor", Color.FromArgb(0xbf, 0xbf, 0xbf));
+            var activeColor = GetThemeColor("Breadcrumbs.ActiveBackColor", Color.FromArgb(0x39, 0x94, 0xBC));
+            var activeTextColor = GetThemeColor("Breadcrumbs.ActiveForeColor", Color.FromArgb(0xbf, 0xbf, 0xbf));
+            var font = PluginBase.Settings.DefaultFont;
+
+            for (int i = 0; i < parts.Length; i++)
+            {
+                var (label, fullPath) = parts[i];
+                var isLast = i == parts.Length - 1;
+
+                var segment = new LinkLabel
+                {
+                    Text = label,
+                    Tag = fullPath,
+                    Font = font,
+                    AutoSize = true,
+                    Location = new Point(x, 3),
+                    BackColor = breadcrumbsBar.BackColor,
+                    ForeColor = isLast ? activeTextColor : textColor,
+                    LinkColor = isLast ? activeTextColor : textColor,
+                    VisitedLinkColor = textColor,
+                    ActiveLinkColor = activeTextColor,
+                    LinkBehavior = LinkBehavior.NeverUnderline,
+                    Cursor = Cursors.Hand,
+                    Padding = new Padding(0)
+                };
+
+                segment.MouseEnter += (s, e) =>
+                {
+                    segment.BackColor = hoverColor;
+                    segment.ForeColor = GetThemeColor("Breadcrumbs.HoverForeColor", Color.FromArgb(0xbf, 0xbf, 0xbf));
+                };
+                segment.MouseLeave += (s, e) =>
+                {
+                    segment.BackColor = breadcrumbsBar.BackColor;
+                    segment.ForeColor = isLast ? activeTextColor : textColor;
+                };
+                segment.Click += (s, e) =>
+                {
+                    NavigateToBreadcrumbSegment(fullPath);
+                };
+
+                breadcrumbsBar.Controls.Add(segment);
+                x += segment.Width + 6;
+
+                if (!isLast)
+                {
+                    var separator = new Label
+                    {
+                        Text = "›",
+                        Font = font,
+                        AutoSize = true,
+                        Location = new Point(x, 3),
+                        ForeColor = textColor,
+                        BackColor = breadcrumbsBar.BackColor
+                    };
+                    breadcrumbsBar.Controls.Add(separator);
+                    x += separator.Width + 6;
+                }
+            }
+
+            breadcrumbsBar.Invalidate();
+        }
+
+        /// <summary>
+        /// Navigates to / focuses the item corresponding to a breadcrumb segment path.
+        /// For folders, selects the folder in the project tree. For files, opens/focuses the document.
+        /// </summary>
+        void NavigateToBreadcrumbSegment(string fullPath)
+        {
+            if (string.IsNullOrEmpty(fullPath)) return;
+
+            // If it's a file that's already open, focus it
+            if (File.Exists(fullPath))
+            {
+                foreach (var doc in Documents)
+                {
+                    if (doc.FileName == fullPath)
+                    {
+                        doc.Activate();
+                        return;
+                    }
+                }
+                OpenEditableDocument(fullPath);
+                return;
+            }
+
+            // If it's a folder/path, try to select it in the project explorer
+            if (Directory.Exists(fullPath))
+            {
+                // Focus the project panel and reveal the folder
+                var projectPanel = DockPanel.Panes
+                    .SelectMany(p => p.Contents)
+                    .OfType<DockContent>()
+                    .FirstOrDefault(c => c.DockState == DockState.DockLeft ||
+                                         c.DockState == DockState.DockRight);
+                if (projectPanel != null)
+                {
+                    projectPanel.DockHandler.Show();
+                    projectPanel.Activate();
+                }
+                // The project tree can be extended by plugins via the FileOpen event
+                var te = new TextEvent(EventType.FileOpen, fullPath);
+                EventManager.DispatchEvent(this, te);
+            }
+        }
+
+        /// <summary>
+        /// Returns the project root directory for a given file path, or null if unknown.
+        /// </summary>
+        string GetProjectRootForFile(string fileName)
+        {
+            try
+            {
+                if (PluginBase.CurrentProject is {} project)
+                {
+                    var root = project.ProjectPath;
+                    if (!string.IsNullOrEmpty(root) && Directory.Exists(root)
+                        && fileName.StartsWithOrdinal(root))
+                        return root;
+                }
+            }
+            catch { }
+            return null;
+        }
+
+        /// <summary>
+        /// Splits a file path into breadcrumb segments relative to the project root.
+        /// Returns an array of (label, fullPath) tuples.
+        /// </summary>
+        static (string Label, string FullPath)[] GetBreadcrumbsParts(string fileName, string projectRoot)
+        {
+            var parts = new List<(string, string)>();
+            if (string.IsNullOrEmpty(fileName)) return parts.ToArray();
+
+            var root = projectRoot ?? string.Empty;
+            string relative;
+            if (!string.IsNullOrEmpty(root) && fileName.StartsWithOrdinal(root))
+                relative = fileName.Substring(root.Length).TrimStart(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);
+            else
+                relative = fileName;
+
+            if (string.IsNullOrEmpty(relative)) return parts.ToArray();
+
+            var segments = relative.Split(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);
+            var currentPath = root;
+
+            // Add project root as first segment
+            if (!string.IsNullOrEmpty(root))
+            {
+                currentPath = root;
+                parts.Add((Path.GetFileName(root) ?? root, root));
+            }
+
+            // Add intermediate folders
+            for (int i = 0; i < segments.Length - 1; i++)
+            {
+                var seg = segments[i];
+                if (string.IsNullOrEmpty(seg)) continue;
+                currentPath = Path.Combine(currentPath, seg);
+                parts.Add((seg, currentPath));
+            }
+
+            // Add the file itself as last segment
+            var fileNameOnly = Path.GetFileName(fileName);
+            if (!string.IsNullOrEmpty(fileNameOnly))
+                parts.Add((fileNameOnly, fileName));
+
+            return parts.ToArray();
+        }
+
+        /// <summary>
+        /// Custom paint for the breadcrumbs bar - draws bottom border to separate from tabs.
+        /// </summary>
+        void BreadcrumbsBar_Paint(object sender, PaintEventArgs e)
+        {
+            if (breadcrumbsBar is null) return;
+            using var pen = new Pen(Color.FromArgb(0x2A, 0x2B, 0x2C));
+            e.Graphics.DrawLine(pen, 0, breadcrumbsBar.Height - 1, breadcrumbsBar.Width, breadcrumbsBar.Height - 1);
+        }
+
+        /// <summary>
+        /// Handles clicks on the breadcrumbs bar background (not on segments).
+        /// </summary>
+        void BreadcrumbsBar_MouseClick(object sender, MouseEventArgs e)
+        {
+            // No-op for background clicks; segments handle their own clicks
+        }
 
         /// <summary>
         /// Finds the specified menu item by name

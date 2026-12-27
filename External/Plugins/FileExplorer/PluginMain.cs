@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.ComponentModel;
 using System.Diagnostics;
@@ -252,7 +252,7 @@ namespace FileExplorer
         void CreatePluginPanel()
         {
             pluginUI = new PluginUI(this) {Text = TextHelper.GetString("Title.PluginPanel")};
-            pluginPanel = PluginBase.MainForm.CreateDockablePanel(pluginUI, Guid, pluginImage, DockState.DockRight);
+            pluginPanel = PluginBase.MainForm.CreateDockablePanel(pluginUI, Guid, pluginImage, DockState.DockLeft);
         }
 
         /// <summary>

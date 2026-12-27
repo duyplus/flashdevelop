@@ -87,7 +87,7 @@ namespace WeifenLuo.WinFormsUI.Docking
         {
             public DockPaneCaptionBase CreateDockPaneCaption(DockPane pane)
             {
-                return new VS2005DockPaneCaption(pane);
+                return new VSCodeDockPaneCaption(pane);
             }
         }
         #endregion
@@ -97,7 +97,7 @@ namespace WeifenLuo.WinFormsUI.Docking
         {
             public DockPaneStripBase CreateDockPaneStrip(DockPane pane)
             {
-                return new VS2005DockPaneStrip(pane);
+                return new VSCodeDockPaneStrip(pane);
             }
         }
         #endregion
@@ -107,7 +107,7 @@ namespace WeifenLuo.WinFormsUI.Docking
         {
             public AutoHideStripBase CreateAutoHideStrip(DockPanel panel)
             {
-                return new VS2005AutoHideStrip(panel);
+                return new VSCodeAutoHideStrip(panel);
             }
         }
         #endregion

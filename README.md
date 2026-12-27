@@ -1,107 +1,100 @@
 # FlashDevelop (Fork)
 
-Fork tiếp tục phát triển từ [fdorg/flashdevelop](https://github.com/fdorg/flashdevelop) — dự án gốc đã ngừng hoạt động. Fork này tập trung vào hiệu năng, độ ổn định và trải nghiệm người dùng trên nền .NET Framework 4.8 (WinForms).
+A fork continuing development from [fdorg/flashdevelop](https://github.com/fdorg/flashdevelop) — the original project has been discontinued. This fork focuses on performance, stability, and user experience on .NET Framework 4.8 (WinForms).
 
-**Giấy phép:** MIT  
-**Phát triển tại:** [duyplus/flashdevelop](https://github.com/duyplus/flashdevelop)
+**License:** MIT  
+**Development:** [duyplus/flashdevelop](https://github.com/duyplus/flashdevelop)
 
-## Tính năng chính
+## Key Features
 
-- Hỗ trợ tốt nhất cho phát triển Flash ActionScript (2 & 3) và [Haxe](https://haxe.org/)
-- Code completion, code generation, biên dịch và debug Flash
-- Tích hợp source control (SVN, Git, Mercurial)
+- Best-in-class support for Flash ActionScript (2 & 3) and [Haxe](https://haxe.org/) development
+- Code completion, code generation, Flash compilation, and debugging
+- Built-in source control integration (SVN, Git, Mercurial)
 - Tasks/Todo, snippets, XML/HTML/CSS completion
-- Zen-coding tích hợp cho HTML
-- Plugin system mở rộng
+- Integrated Zen-coding for HTML
+- Extensible plugin system
 
-## Tải xuống
+## Downloads
 
-- [Bản build từ source](/FlashDevelop/Installer/Binary/) (xem hướng dẫn bên dưới)
-- [Các bản phát hành chính thức của dự án gốc](/Releases/)
+- [Builds from source](/FlashDevelop/Installer/Binary/) (see instructions below)
+- [Official releases of the original project](/Releases/)
 
-## Yêu cầu môi trường
+## Prerequisites
 
-| Công cụ | Bắt buộc | Ghi chú |
-|---------|----------|---------|
-| Visual Studio 2019+ hoặc Build Tools | ✅ | Workload: **.NET desktop development** + MSBuild |
-| .NET Framework 4.8 Developer Pack | ✅ | Toàn bộ solution target `net48` |
-| NuGet | ✅ | `nuget restore FlashDevelop.sln` hoặc `dotnet restore` |
-| NSIS (`makensis.exe`) | ✅ khi đóng gói installer | Cài từ [nsis.sourceforge.io](https://nsis.sourceforge.io/Download) |
-| 7-Zip (`7z.exe`) | ✅ khi tạo zip portable | Mặc định: `C:\Program Files\7-Zip\` |
+| Tool | Required | Notes |
+|------|----------|-------|
+| Visual Studio 2019+ or Build Tools | ✅ | Workload: **.NET desktop development** + MSBuild |
+| .NET Framework 4.8 Developer Pack | ✅ | Entire solution targets `net48` |
+| NuGet | ✅ | `nuget restore FlashDevelop.sln` or `dotnet restore` |
+| NSIS (`makensis.exe`) | ✅ | Install from [nsis.sourceforge.io](https://nsis.sourceforge.io/Download) (for packaging the installer) |
+| 7-Zip (`7z.exe`) | ✅ | Default: `C:\Program Files\7-Zip\` (for creating portable zip) |
 
-## Hướng dẫn build
+## Build Instructions
 
-### Build nhanh (không đóng gói)
+### Quick Build (no packaging)
 
 ```powershell
-# Khôi phục packages
+# Restore packages
 nuget restore FlashDevelop.sln
 
-# Build toàn bộ solution (AnyCPU — tự tương thích x86/x64)
+# Build the entire solution (AnyCPU — compatible with x86/x64)
 msbuild FlashDevelop.sln /p:Configuration=Release /p:Platform="Any CPU" /t:Build
 ```
 
-**Kết quả:** `FlashDevelop\Bin\Debug\FlashDevelop.exe` (chạy được trên cả 32-bit và 64-bit Windows)
+**Output:** `FlashDevelop\Bin\Debug\FlashDevelop.exe` (runs on both 32-bit and 64-bit Windows)
 
-> **Lưu ý:** Installer NSIS đóng gói từ `FlashDevelop\Bin\Debug\*`. Build Debug cũng được nhưng Release nhẹ hơn (không pdb, tối ưu hơn).
+> **Note:** The NSIS installer packages files from `FlashDevelop\Bin\Debug\*`. Building Debug works as well, though Release is smaller (no pdb, more optimized).
 
-### Đóng gói installer
+### Packaging the Installer
 
-Theo thứ tự trong `CI/build.cmd`:
+Following the sequence in `CI/build.cmd`:
 
 ```powershell
-# 1. Stamp version (tùy chọn)
+# 1. Stamp version (optional)
 $env:APPVEYOR_BUILD_NUMBER = "1"
 cmd /c SetVersion.bat
 
-# 2. Build Debug (cấu hình nuôi installer)
+# 2. Build Debug (configuration used by the installer)
 msbuild FlashDevelop.sln /p:Configuration=Debug /p:Platform="Any CPU" /t:Rebuild
 
-# 3. Tạo installer NSIS
+# 3. Create NSIS installer
 & "C:\Program Files (x86)\NSIS\makensis.exe" FlashDevelop\Installer\Installer.nsi
 
-# 4. Tạo zip portable
+# 4. Create portable zip
 & "C:\Program Files\7-Zip\7z.exe" a -tzip FlashDevelop\Installer\Binary\FlashDevelop.zip .\FlashDevelop\Bin\Debug\* "-xr!.empty"
 ```
 
-**Sản phẩm:**
+**Artifacts:**
 
-| File | Mô tả |
-|------|-------|
-| `FlashDevelop\Installer\Binary\FlashDevelop.exe` | Installer NSIS (~32 MB) |
-| `FlashDevelop\Installer\Binary\FlashDevelop.zip` | Bản portable giải nén chạy trực tiếp |
+| File | Description |
+|------|-------------|
+| `FlashDevelop\Installer\Binary\FlashDevelop.exe` | NSIS installer |
+| `FlashDevelop\Installer\Binary\FlashDevelop.zip` | Portable archive (extract and run) |
 
-## Smoke-test sau khi build
+## Troubleshooting
 
-1. Chạy `FlashDevelop\Bin\Debug\FlashDevelop.exe` — app mở, không crash
-2. Mở project mẫu trong `Bin\Debug\Projects\` — tree view hiển thị đúng
-3. Bấm **F8** (Build Project) — status bar hiện "Build Started" → "Build Succeeded/Failed"
-4. Test plugin mới: **Refactor → "Format documents in batch..."** (plugin `CodeFormatterBatch`)
+| Issue | Cause | Solution |
+|-------|-------|----------|
+| `makensis` not recognized | NSIS not installed / not in PATH | Install NSIS and use the full path |
+| Build error `CS0246` missing type | Missing .NET 4.8 SDK | Install .NET Framework 4.8 Developer Pack |
+| App runs but plugins are missing | Plugins not built / not copied to `Bin\Debug\Plugins` | Build the full solution |
+| F8 hangs at "Build Started" | Missing Flex SDK / misconfigured project | Check `Tools\fdbuild\fdbuild.exe` and SDK settings |
 
-## Xử lý sự cố thường gặp
-
-| Vấn đề | Nguyên nhân | Giải pháp |
-|--------|-------------|-----------|
-| `makensis` không nhận diện | Chưa cài NSIS / chưa vào PATH | Cài NSIS, dùng đường dẫn đầy đủ |
-| Build lỗi `CS0246` thiếu type | Thiếu .NET 4.8 SDK | Cài .NET Framework 4.8 Developer Pack |
-| App chạy nhưng thiếu plugin | Plugin chưa build / chưa copy vào `Bin\Debug\Plugins` | Build solution đầy đủ |
-| F8 chỉ hiện "Build Started" rồi đứng | Thiếu Flex SDK / sai cấu hình project | Kiểm tra `Tools\fdbuild\fdbuild.exe` + cấu hình SDK |
-
-## Cấu trúc repo
+## Repository Structure
 
 ```
-FlashDevelop.sln              — Solution chính (app + PluginCore + ~35 plugins)
-FlashDevelop/                 — Ứng dụng chính (WinForms, net48)
-  Bin/Debug/                  — Đầu ra build
+FlashDevelop.sln              — Main solution (app + PluginCore + ~35 plugins)
+FlashDevelop/                 — Main application (WinForms, net48)
+  Bin/Debug/                  — Build output
   Properties/Program.manifest — DPI PerMonitorV2
 PluginCore/                   — Core library + ScintillaNet + DockPanelSuite
-External/Plugins/             — Các plugins (CodeFormatter, CodeFormatterBatch, ...)
-External/Themes/              — Theme nguồn
+External/Plugins/             — Plugins (CodeFormatter, CodeFormatterBatch, ...)
+External/Themes/              — Theme sources
 FlashDevelop/Installer/       — Installer.nsi + Binary/
-CI/build.cmd                  — Quy trình build + đóng gói CI
-Releases/                     — Các bản release chính thức
+CI/build.cmd                  — CI build & packaging script
+Releases/                     — Official releases
 ```
 
-## Đóng góp
+## Contributing
 
-Đọc ghi chú đóng góp từ [CONTRIBUTING.md](https://github.com/fdorg/flashdevelop/blob/development/CONTRIBUTING.md).
+Read the contribution guidelines in [CONTRIBUTING.md](https://github.com/fdorg/flashdevelop/blob/development/CONTRIBUTING.md).

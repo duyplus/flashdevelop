@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections;
 using System.Collections.Generic;
 using System.ComponentModel;
@@ -285,7 +285,7 @@ namespace ProjectManager
 
             #endregion
 
-            pluginPanel = PluginBase.MainForm.CreateDockablePanel(pluginUI, Guid, Icons.Project.Img, DockState.DockRight);
+            pluginPanel = PluginBase.MainForm.CreateDockablePanel(pluginUI, Guid, Icons.Project.Img, DockState.DockLeft);
             buildQueue = new Queue<string>();
             buildTimer = new Timer {Interval = 500};
             buildTimer.Tick += OnBuildTimerTick;

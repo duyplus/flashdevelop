@@ -77,7 +77,7 @@ namespace System.Windows.Forms
                     var specific = PluginBase.MainForm.GetThemeColor(specificKey);
                     if (specific != Color.Empty) return specific;
                 }
-                foreach (var key in new[] { "AccentColor", "ToolStripItem.ActiveAccentColor", "StatusStrip.BackColor", "VS2005DockPaneStrip.TabStripColor" })
+                foreach (var key in new[] { "AccentColor", "ToolStripItem.ActiveAccentColor", "StatusStrip.BackColor", "VSCodeDockPaneStrip.TabStripColor" })
                 {
                     var color = PluginBase.MainForm.GetThemeColor(key);
                     if (color != Color.Empty) return color;

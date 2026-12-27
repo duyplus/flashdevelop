@@ -516,7 +516,8 @@ namespace FlashDevelop.Dialogs
             try
             {
                 string locale = PluginBase.Settings.LocaleVersion.ToString();
-                Stream stream = ResourceHelper.GetStream($"SnippetVars.{locale}.txt");
+                Stream stream = ResourceHelper.GetStream($"SnippetVars.{locale}.txt")
+                    ?? ResourceHelper.GetStream("SnippetVars.en_US.txt");
                 string contents = new StreamReader(stream).ReadToEnd();
                 if (DistroConfig.DISTRIBUTION_NAME != "FlashDevelop")
                 {

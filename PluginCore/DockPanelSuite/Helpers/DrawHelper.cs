@@ -30,7 +30,7 @@ namespace WeifenLuo.WinFormsUI.Docking
             
             int curveSize = 6;
 
-            string tabStyle = PluginBase.MainForm.GetThemeValue("VS2005DockPaneStrip.TabStyle");
+            string tabStyle = PluginBase.MainForm.GetThemeValue("VSCodeDockPaneStrip.TabStyle");
             if (tabStyle == "Rect" || tabStyle == "Block")
             {
                 curveSize = 1;

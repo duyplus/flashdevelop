@@ -31,6 +31,8 @@
 		<Platforms>x64;x86;AnyCPU</Platforms>
 		<AppendTargetFrameworkToOutputPath>false</AppendTargetFrameworkToOutputPath>
 		<AppendRuntimeIdentifierToOutputPath>false</AppendRuntimeIdentifierToOutputPath>
+		<!-- Binary (non-string) .resx entries need the preserialized resource writer. -->
+		<GenerateResourceUsePreserializedResources>true</GenerateResourceUsePreserializedResources>
 	</PropertyGroup>
 	<PropertyGroup Condition=" '$(Configuration)|$(Platform)' == 'Debug|AnyCPU' ">
 		<PlatformTarget>AnyCPU</PlatformTarget>
@@ -122,19 +124,18 @@
 		<EmbeddedResource Include="Resources\QuickFindClose.png" />
 		<EmbeddedResource Include="Resources\QuickFindNext.png" />
 		<EmbeddedResource Include="Resources\QuickFindPrev.png" />
-		<EmbeddedResource Include="Resources\SnippetVars.en_US.txt" />
-		<EmbeddedResource Include="Resources\SnippetVars.ja_JP.txt" />
-		<EmbeddedResource Include="Resources\SnippetVars.de_DE.txt" />
-		<EmbeddedResource Include="Resources\SnippetVars.eu_ES.txt" />
-		<EmbeddedResource Include="Resources\SnippetVars.zh_CN.txt" />
+		<EmbeddedResource Include="Resources\SnippetVars.en_US.txt">
+			<WithCulture>false</WithCulture>
+			<LogicalName>FlashDevelop.Resources.SnippetVars.en_US.txt</LogicalName>
+		</EmbeddedResource>
 		<EmbeddedResource Include="Resources\BookmarkIcon.png" />
-		<EmbeddedResource Include="Resources\SnippetVars.ko_KR.txt" />
 	</ItemGroup>
 	<ItemGroup>
 		<None Include="packages.config" />
 	</ItemGroup>
 	<ItemGroup>
 		<PackageReference Include="CS-Script" Version="3.30.5.1" />
+		<PackageReference Include="System.Resources.Extensions" Version="8.0.0" />
 	</ItemGroup>
 	<PropertyGroup Condition=" '$(OS)' != 'Unix' ">
 		<PreBuildEvent>"$(SolutionDir)SetVersion.bat" "$(SolutionDir)"</PreBuildEvent>
