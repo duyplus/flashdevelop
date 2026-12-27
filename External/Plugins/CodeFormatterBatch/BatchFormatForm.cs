@@ -170,9 +170,12 @@ namespace CodeFormatterBatch
             progressBar.Value = 0;
 
             var token = cancellationSource.Token;
-            batchTask = Task.Run(() =>
+            batchTask = Task.Run(async () =>
             {
-                batchFormatter.RunBatch(items, saveOpen,
+                // await is required: RunBatchAsync is async, and without it
+                // OnBatchCompleted would fire immediately (and the task would
+                // complete while the batch is still running).
+                await batchFormatter.RunBatchAsync(items, saveOpen,
                     (index, path) => SafeBeginInvoke(() => UpdateProgress(index, path)),
                     token);
                 SafeBeginInvoke(() => OnBatchCompleted(items));
@@ -258,13 +261,13 @@ namespace CodeFormatterBatch
                 }
                 cancelRequested = true;
                 cancellationSource?.Cancel();
-                // Wait for the batch to observe the cancellation BEFORE this form
-                // is disposed, so no background thread ever posts an invoke to a
-                // dying window handle. The batch task never touches this form's
-                // handle for control flow: SafeBeginInvoke tolerates disposal and
-                // SafeUiInvoke marshals against the main form, not this dialog.
-                batchTask.Wait(10000);
-                if (!batchTask.IsCompleted)
+                
+                // Allow a short grace period for the batch to observe the cancellation
+                // and finish gracefully. If it doesn't complete within the timeout,
+                // we log a warning and allow the form to close. The batch task will
+                // continue in the background but SafeBeginInvoke/SafeUiInvoke will
+                // handle disposal gracefully.
+                if (!batchTask.Wait(TimeSpan.FromSeconds(2)))
                 {
                     TraceManager.Add("Batch format: closing while a batch run is still finishing in the background; remaining files may still be formatted.", -3);
                 }

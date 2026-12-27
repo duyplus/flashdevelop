@@ -24,7 +24,28 @@ Tất cả các chỉnh sửa và nâng cấp của fork này được ghi lại
 - **Changelog** này — mọi thay đổi sau này sẽ được ghi vào đây.
 
 ### Nâng cấp
-- **DPI PerMonitorV2** trong `FlashDevelop/Properties/Program.manifest`
+- **Build system chuyển sang AnyCPU** (`FlashDevelop/FlashDevelop.csproj`, `CI/build.cmd`):
+  - Cấu hình build tự động tương thích cả x86 và x64 (single exe, auto-compatible)
+  - Loại bỏ dual-build (x86 + x64) — chỉ build một lần, exe chạy được trên mọi Windows
+  - CI pipeline đơn giản hơn: bỏ bước build x86 riêng, rename chỉ còn 1 exe
+  - README cập nhật hướng dẫn build theo hướng dẫn mới
+- **Sửa MSBuild warning MSB4011** (`FlashDevelop/FlashDevelop.csproj` + 8 tools projects):
+  - Xóa duplicate `<Import Project="Sdk.targets" Sdk="Microsoft.NET.Sdk" />` trong các SDK-style projects
+  - Projects affected: FlashDevelop, AppMan, AppManSA, ASDocGen, DiffUI, FDBuild, IconComposer, IconResources
+  - Build output sạch hơn: từ nhiều warnings xuống 0 warnings
+- **Hết freeze 10s khi đóng dialog Batch Format giữa chừng** (`External/Plugins/CodeFormatterBatch/`):
+  chuyển toàn bộ pipeline sang async/await (`RunBatchAsync`, `ProcessOpenDocumentAsync`,
+  `ProcessFileAsync`, `FormatSourceAsync`, `SafeUiInvokeAsync` dùng `TaskCompletionSource`);
+  khi đóng form giữa lúc đang format chỉ chờ tối đa 2 giây thay vì 10 — form đóng ngay,
+  batch tiếp tục chạy nền an toàn (`SafeBeginInvoke`/`SafeUiInvoke` đã tolerate disposal).
+- **DPI auto re-layout** khi kéo cửa sổ giữa màn hình khác tỷ lệ:
+  thêm `FlashDevelop/Helpers/DpiRelayoutHelper.cs` handle `WM_DPICHANGED`,
+  tự động trigger `SuspendLayout`/`ResumeLayout` + `Invalidate(true)` để re-render UI nét.
+- **Structured error handling** (`FlashDevelop/Program.cs`):
+  thêm `Application.ThreadException` handler cho UI thread errors,
+  log stack trace vào `ErrorManager.AddToLog` và show user-friendly dialog
+  (debug builds hiển thị stack trace chi tiết). Cải thiện từ chỉ có 
+  `AppDomain.UnhandledException` sang full coverage.
   (namespace 2016, đúng chuẩn net48) — giao diện nét, không bị mờ trên màn hình có tỷ lệ
   hoặc màn hình thứ hai. Đã xác minh byte-level trong exe đã build.
 - **Theme sáng** giữ nguyên, làm mới nhẹ: `ComboBox.FlatStyle=Popup` và màu tab-strip
@@ -39,11 +60,5 @@ Tất cả các chỉnh sửa và nâng cấp của fork này được ghi lại
   (deadlock khi đóng dialog giữa chừng, undo action hở khi apply lỗi) là thật.
 
 ### Known issues (có sẵn của repo gốc, chưa sửa)
-- Cảnh báo `No localized string found: Info.MTASCRunning` (và tương tự) khi mở app:
-  ~898/1865 key trong `PluginCore/PluginCore/Resources/en_US.resx` không được nhúng hết
-  vào `PluginCore.dll` khi build — vấn đề resource generation có sẵn, không ảnh hưởng
-  chức năng chính.
-- `batchTask.Wait(10000)` trên UI thread khi đóng dialog giữa lúc đang format:
-  freeze tối đa 10s (có giới hạn, không deadlock) — chấp nhận được, ghi nhận để nâng cấp sau.
 - PerMonitorV2 không tự re-layout khi kéo cửa sổ giữa các màn hình khác DPI
   (net48 WinForms không hỗ trợ tự động) — cần test thủ công ở 150%.

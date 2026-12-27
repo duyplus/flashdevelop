@@ -11,19 +11,8 @@
 :: Extract version from HEAD
 call SetVersion.bat
 
-:: Build the main solution and run tests
-msbuild FlashDevelop.sln /p:Configuration=Release+Tests /p:Platform="x64" /t:Rebuild %MSBuildLogger%
-
-:: Check for build errors
-if %errorlevel% neq 0 goto :error
-
-if "%AppVeyorCI%" neq "" powershell.exe -file ci\tests.ps1
-
-:: Check for build errors
-if %errorlevel% neq 0 goto :error
-
-:: Build the main solution and run tests
-msbuild FlashDevelop.sln /p:Configuration=Release+Tests /p:Platform="x86" /t:Rebuild %MSBuildLogger%
+:: Build the main solution and run tests (AnyCPU — auto-compatible on x86 and x64)
+msbuild FlashDevelop.sln /p:Configuration=Release+Tests /p:Platform="Any CPU" /t:Rebuild %MSBuildLogger%
 
 :: Check for build errors
 if %errorlevel% neq 0 goto :error
@@ -40,10 +29,8 @@ call SetVersion.bat
 
 nuget restore FlashDevelop.sln
 
-:: Build the solutions
+:: Build the solutions (AnyCPU only — single exe auto-compatible on x86 and x64)
 msbuild FlashDevelop.sln /p:Configuration=Release /p:Platform="Any CPU" /t:Rebuild
-ping -n 5 127.0.0.1 > nul
-msbuild FlashDevelop.sln /p:Configuration=Release /p:Platform=x86 /t:Rebuild
 
 :: Check for build errors
 if %errorlevel% neq 0 goto :error
@@ -103,10 +90,8 @@ if %errorlevel% neq 0 goto :error
 :: Extract version from HEAD
 call SetVersion.bat
 
-:: Build the solutions
+:: Build the solutions (AnyCPU only — single exe auto-compatible on x86 and x64)
 msbuild FlashDevelop.sln /p:Configuration=Release /p:Platform="Any CPU" /t:Rebuild
-ping -n 5 127.0.0.1 > nul
-msbuild FlashDevelop.sln /p:Configuration=Release /p:Platform=x86 /t:Rebuild
 
 :: Check for build errors
 if %errorlevel% neq 0 goto :error
@@ -117,11 +102,9 @@ del "FlashDevelop\Bin/Debug\System.*" /Q
 del "FlashDevelop\Bin/Debug\Microsoft.*" /Q
 del "FlashDevelop\Bin/Debug\Mono.CSharp.*" /Q
 
-:: Rename binaries
+:: Rename binaries (single AnyCPU exe — no 64-bit variant)
 ren FlashDevelop\Bin\Debug\FlashDevelop.exe HaxeDevelop.exe
-ren FlashDevelop\Bin\Debug\FlashDevelop64.exe HaxeDevelop64.exe
 ren FlashDevelop\Bin\Debug\FlashDevelop.exe.config HaxeDevelop.exe.config
-ren FlashDevelop\Bin\Debug\FlashDevelop64.exe.config HaxeDevelop64.exe.config
 
 :: Check for build errors
 if %errorlevel% neq 0 goto :error

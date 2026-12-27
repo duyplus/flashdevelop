@@ -1,4 +1,4 @@
-﻿<?xml version="1.0" encoding="utf-8"?>
+<?xml version="1.0" encoding="utf-8"?>
 
 <Project Sdk="Microsoft.NET.Sdk">
 	<PropertyGroup>
@@ -33,7 +33,7 @@
 		<AppendRuntimeIdentifierToOutputPath>false</AppendRuntimeIdentifierToOutputPath>
 	</PropertyGroup>
 	<PropertyGroup Condition=" '$(Configuration)|$(Platform)' == 'Debug|AnyCPU' ">
-		<PlatformTarget>x64</PlatformTarget>
+		<PlatformTarget>AnyCPU</PlatformTarget>
 		<DebugSymbols>true</DebugSymbols>
 		<DebugType>full</DebugType>
 		<Optimize>false</Optimize>
@@ -45,10 +45,9 @@
 		<UseVSHostingProcess>true</UseVSHostingProcess>
 		<LangVersion>9</LangVersion>
 		<Prefer32Bit>false</Prefer32Bit>
-		<RuntimeIdentifier>win-x64</RuntimeIdentifier>
 	</PropertyGroup>
 	<PropertyGroup Condition=" '$(Configuration)|$(Platform)' == 'Release|AnyCPU' ">
-		<PlatformTarget>x64</PlatformTarget>
+		<PlatformTarget>AnyCPU</PlatformTarget>
 		<Optimize>true</Optimize>
 		<OutputPath>Bin\Debug\</OutputPath>
 		<DefineConstants>TRACE</DefineConstants>
@@ -57,7 +56,6 @@
 		<AllowUnsafeBlocks>true</AllowUnsafeBlocks>
 		<UseVSHostingProcess>true</UseVSHostingProcess>
 		<LangVersion>9</LangVersion>
-		<RuntimeIdentifier>win-x64</RuntimeIdentifier>
 	</PropertyGroup>
 	<PropertyGroup Condition=" '$(Configuration)|$(Platform)' == 'Debug|x86' ">
 		<PlatformTarget>x86</PlatformTarget>
@@ -138,23 +136,10 @@
 	<ItemGroup>
 		<PackageReference Include="CS-Script" Version="3.30.5.1" />
 	</ItemGroup>
-	<Import Project="Sdk.targets" Sdk="Microsoft.NET.Sdk" />
 	<PropertyGroup Condition=" '$(OS)' != 'Unix' ">
 		<PreBuildEvent>"$(SolutionDir)SetVersion.bat" "$(SolutionDir)"</PreBuildEvent>
 	</PropertyGroup>
 	<PropertyGroup Condition=" '$(OS)' == 'Unix' ">
 		<PreBuildEvent>"$(SolutionDir)SetVersion.sh" "$(SolutionDir)"</PreBuildEvent>
-	</PropertyGroup>
-	<PropertyGroup Condition=" '$(OS)' != 'Unix' And '$(Platform)' == 'AnyCPU' ">
-		<PreBuildEvent>"$(SolutionDir)SetVersion.bat" "$(SolutionDir)" &amp;&amp; IF EXIST "$(TargetPath)" move /Y "$(TargetPath)" "$(TargetDir)$(TargetName)86$(TargetExt)"</PreBuildEvent>
-	</PropertyGroup>
-	<PropertyGroup Condition=" '$(OS)' == 'Unix' And '$(Platform)' == 'AnyCPU' ">
-		<PreBuildEvent>"$(SolutionDir)SetVersion.sh" "$(SolutionDir)" &amp;&amp; if [ -d "$(TargetPath)" ]; then mv -f "$(TargetPath)" "$(TargetDir)$(TargetName)86$(TargetExt)"; fi</PreBuildEvent>
-	</PropertyGroup>
-	<PropertyGroup Condition=" '$(OS)' != 'Unix' And  '$(Platform)' == 'AnyCPU' ">
-		<PostBuildEvent>IF EXIST "$(TargetPath)" move /Y "$(TargetPath)" "$(TargetDir)$(TargetName)64$(TargetExt)"&amp;&amp; IF EXIST "$(TargetDir)$(TargetName)86$(TargetExt)" move /Y "$(TargetDir)$(TargetName)86$(TargetExt)" "$(TargetPath)"</PostBuildEvent>
-	</PropertyGroup>
-	<PropertyGroup Condition=" '$(OS)' == 'Unix' And  '$(Platform)' == 'AnyCPU' ">
-		<PostBuildEvent>if [ -d "$(TargetPath)" ]; then mv -f "$(TargetPath)" "$(TargetDir)$(TargetName)64$(TargetExt)"; fi &amp;&amp; if [ -d "$(TargetDir)$(TargetName)86$(TargetExt)" ]; then mv -f "$(TargetDir)$(TargetName)86$(TargetExt)" "$(TargetPath)"; fi</PostBuildEvent>
 	</PropertyGroup>
 </Project>

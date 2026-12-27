@@ -106,9 +106,9 @@ namespace CodeFormatterBatch
         /// <summary>
         /// Runs the batch on a background thread. Progress is reported through
         /// callbacks that the caller must marshal to the UI thread itself.
-        /// This method blocks until the batch completes.
+        /// This method runs asynchronously and returns when the batch completes.
         /// </summary>
-        public void RunBatch(List<BatchItem> items, bool saveOpenDocuments, Action<int, string> onProgress, CancellationToken token)
+        public async Task RunBatchAsync(List<BatchItem> items, bool saveOpenDocuments, Action<int, string> onProgress, CancellationToken token)
         {
             int index = 0;
             foreach (var item in items)
@@ -122,8 +122,8 @@ namespace CodeFormatterBatch
                 index++;
                 try
                 {
-                    if (item.IsOpenDocument) ProcessOpenDocument(item, saveOpenDocuments, token);
-                    else ProcessFile(item);
+                    if (item.IsOpenDocument) await ProcessOpenDocumentAsync(item, saveOpenDocuments, token);
+                    else await ProcessFileAsync(item);
                 }
                 catch (OperationCanceledException)
                 {
@@ -145,11 +145,8 @@ namespace CodeFormatterBatch
         /// Formats an open document. All Scintilla access is marshaled to the
         /// UI thread; the CPU heavy formatting runs on this background thread.
         /// </summary>
-        void ProcessOpenDocument(BatchItem item, bool saveOpenDocuments, CancellationToken token)
+        async Task ProcessOpenDocumentAsync(BatchItem item, bool saveOpenDocuments, CancellationToken token)
         {
-            // Grab the settings object reference; the CodeFormatter settings are
-            // only replaced wholesale, never mutated in place, so reading the
-            // engine configuration from this background thread is safe.
             var settings = formatterPlugin.Settings as CodeFormatter.Settings;
             if (settings is null)
             {
@@ -162,7 +159,7 @@ namespace CodeFormatterBatch
             string source = null;
             int eolMode = 0;
             int type = TYPE_UNKNOWN;
-            SafeUiInvoke(() =>
+            await SafeUiInvokeAsync(() =>
             {
                 var doc = FindOpenDocument(item.FilePath);
                 if (doc is null)
@@ -197,7 +194,7 @@ namespace CodeFormatterBatch
             if (source is null) return; // a skip reason was recorded above
 
             // Phase 2 (background thread): do the CPU heavy formatting.
-            string formatted = FormatSource(type, item.FilePath, source, settings, token);
+            string formatted = await FormatSourceAsync(type, item.FilePath, source, settings, token);
             if (formatted is null)
             {
                 item.Result = FileResult.Failed;
@@ -205,12 +202,10 @@ namespace CodeFormatterBatch
                 return;
             }
 
-            // Honor a cancel that arrived while formatting was running.
             token.ThrowIfCancellationRequested();
 
-            // Phase 3 (UI thread): apply the result, re-checking that the
-            // document is still open and unmodified in the meantime.
-            SafeUiInvoke(() =>
+            // Phase 3 (UI thread): apply the result.
+            await SafeUiInvokeAsync(() =>
             {
                 var current = FindOpenDocument(item.FilePath);
                 if (current is null) throw new InvalidOperationException("Document was closed during formatting.");
@@ -225,15 +220,10 @@ namespace CodeFormatterBatch
                 }
                 finally
                 {
-                    // Always close the undo action, even if the apply failed
-                    // halfway, so the document is never left inside an
-                    // unfinished undo action.
                     currentSci.EndUndoAction();
                 }
                 if (saveOpenDocuments)
                 {
-                    // Use the document's own save logic: it respects read-only
-                    // handling, events, encoding and BOM settings.
                     var file = currentSci.FileName;
                     if (!string.IsNullOrEmpty(file) && !current.IsUntitled) current.Save(file);
                 }
@@ -245,7 +235,7 @@ namespace CodeFormatterBatch
         /// Formats a closed file; all IO and formatting happen on this
         /// background thread.
         /// </summary>
-        void ProcessFile(BatchItem item)
+        async Task ProcessFileAsync(BatchItem item)
         {
             var settings = formatterPlugin.Settings as CodeFormatter.Settings;
             if (settings is null)
@@ -274,7 +264,7 @@ namespace CodeFormatterBatch
                 item.Error = "No formatter for this file type";
                 return;
             }
-            string formatted = FormatSource(type, item.FilePath, info.Contents, settings, CancellationToken.None);
+            string formatted = await FormatSourceAsync(type, item.FilePath, info.Contents, settings, CancellationToken.None);
             if (formatted is null)
             {
                 item.Result = FileResult.Failed;
@@ -294,9 +284,9 @@ namespace CodeFormatterBatch
         /// Runs the matching CodeFormatter engine on a background thread.
         /// Returns null when the source could not be formatted.
         /// </summary>
-        string FormatSource(int type, string filePath, string source, CodeFormatter.Settings settings, CancellationToken token)
+        async Task<string> FormatSourceAsync(int type, string filePath, string source, CodeFormatter.Settings settings, CancellationToken token)
         {
-            return Task.Run(() =>
+            return await Task.Run(() =>
             {
                 token.ThrowIfCancellationRequested();
                 string resultData;
@@ -321,7 +311,6 @@ namespace CodeFormatterBatch
                         resultData = asi.FormatSource(source, optionData);
                         if (!string.IsNullOrEmpty(resultData) && !optionData.Contains("--delete-empty-lines"))
                         {
-                            // Match the single-document behavior of the CodeFormatter plugin.
                             resultData = Regex.Replace(resultData, @"^\s+$[\r\n]*", Environment.NewLine, RegexOptions.Multiline);
                         }
                         return string.IsNullOrEmpty(resultData) ? null : resultData;
@@ -330,7 +319,7 @@ namespace CodeFormatterBatch
                         return null;
                 }
                 return string.IsNullOrEmpty(resultData) ? null : resultData;
-            }, token).GetAwaiter().GetResult();
+            }, token);
         }
 
         /// <summary>
@@ -445,34 +434,41 @@ namespace CodeFormatterBatch
         }
 
         /// <summary>
-        /// Marshals an action to the UI thread, rethrowing UI-thread exceptions.
-        /// If the main form is gone or being disposed, the call fails fast with
-        /// a catchable exception instead of hanging on a dead handle.
+        /// Marshals an action to the UI thread and awaits its completion,
+        /// rethrowing UI-thread exceptions. If the main form is gone or being
+        /// disposed, fails fast with a catchable exception. The continuation
+        /// runs on a thread-pool thread, so the calling background thread is
+        /// never blocked — this is what removes the former UI-thread freeze.
         /// </summary>
-        void SafeUiInvoke(Action action)
+        async Task SafeUiInvokeAsync(Action action)
         {
             var form = PluginBase.MainForm as Form;
-            if (form is null || form.IsDisposed || !form.IsHandleCreated) throw new InvalidOperationException("Main form is closing.");
+            if (form is null || form.IsDisposed || !form.IsHandleCreated) 
+                throw new InvalidOperationException("Main form is closing.");
+            
             if (form.InvokeRequired)
             {
-                Exception error = null;
-                using var waitHandle = new ManualResetEventSlim(false);
-                try
-                {
-                    form.BeginInvoke(new Action(() =>
+                var tcs = new TaskCompletionSource<bool>();
+                try 
+                { 
+                    form.BeginInvoke(new Action(() => 
                     {
-                        try { action(); }
-                        catch (Exception ex) { error = ex; }
-                        finally { waitHandle.Set(); }
+                        try 
+                        { 
+                            action(); 
+                            tcs.SetResult(true); 
+                        }
+                        catch (Exception ex) 
+                        { 
+                            tcs.SetException(ex); 
+                        }
                     }));
                 }
                 catch (Exception ex)
                 {
-                    // The main form was disposed while this call was being queued.
                     throw new InvalidOperationException("Main form is closing.", ex);
                 }
-                waitHandle.Wait();
-                if (error is not null) System.Runtime.ExceptionServices.ExceptionDispatchInfo.Capture(error).Throw();
+                await tcs.Task;
             }
             else action();
         }

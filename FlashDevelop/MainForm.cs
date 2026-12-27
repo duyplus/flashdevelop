@@ -59,6 +59,18 @@ namespace FlashDevelop
         }
 
         /// <summary>
+        /// Attach the DPI re-layout helper once the form handle exists.
+        /// WinForms creates the handle lazily, so attach on first activation
+        /// (the window has been shown by then) instead of in the constructor.
+        /// </summary>
+        protected override void OnShown(EventArgs e)
+        {
+            base.OnShown(e);
+            if (dpiHelper is null && IsHandleCreated)
+                dpiHelper = new DpiRelayoutHelper(this);
+        }
+
+        /// <summary>
         /// Initializes some extra error logging
         /// </summary>
         static void InitializeErrorLog() => AppDomain.CurrentDomain.UnhandledException += OnUnhandledException;
@@ -102,6 +114,9 @@ namespace FlashDevelop
 
         /* Working Dir */
         string workingDirectory = string.Empty;
+
+        /* DPI re-layout helper */
+        DpiRelayoutHelper dpiHelper;
 
         /* Form State */
         FormState formState;

@@ -1,9 +1,11 @@
 using System;
 using System.IO;
 using System.Linq;
+using System.Threading;
 using System.Windows.Forms;
 using PluginCore;
 using PluginCore.Helpers;
+using PluginCore.Managers;
 using PluginCore.Utilities;
 
 namespace FlashDevelop
@@ -13,7 +15,7 @@ namespace FlashDevelop
         [STAThread]
         static void Main(string[] arguments)
         {
-            if (Win32.ShouldUseWin32()) 
+            if (Win32.ShouldUseWin32())
             {
                 if (SingleInstanceApp.AlreadyExists)
                 {
@@ -39,6 +41,7 @@ namespace FlashDevelop
         {
             Application.EnableVisualStyles();
             Application.SetCompatibleTextRenderingDefault(false);
+            InitializeThreadExceptionHandling();
             MainForm.IsFirst = isFirst;
             MainForm.Arguments = arguments;
             var mainForm = new MainForm();
@@ -66,5 +69,32 @@ namespace FlashDevelop
         /// Checks if we should run in multi instance mode.
         /// </summary>
         public static bool MultiInstanceMode => File.Exists(Path.Combine(PathHelper.AppDir, ".multi"));
+
+        /// <summary>
+        /// Register a UI-thread exception handler so errors are logged and
+        /// shown to the user instead of killing the app silently.
+        /// </summary>
+        static void InitializeThreadExceptionHandling()
+        {
+            // Default mode already routes UI-thread errors to ThreadException;
+            // set it explicitly so behavior is not implicit.
+            Application.SetUnhandledExceptionMode(UnhandledExceptionMode.CatchException);
+            Application.ThreadException += OnThreadException;
+        }
+
+        /// <summary>
+        /// Handle exceptions on the UI thread: log them and show a user-friendly message.
+        /// </summary>
+        static void OnThreadException(object sender, ThreadExceptionEventArgs e)
+        {
+            var ex = e.Exception;
+            ErrorManager.AddToLog($"UI Thread Exception [{ex.GetType().Name}] at {ex.TargetSite}: {ex.Message}", ex);
+            var detail = ex.Message;
+#if DEBUG
+            detail += $"\n\n{ex.StackTrace}";
+#endif
+            MessageBox.Show(detail, "FlashDevelop Error",
+                MessageBoxButtons.OK, MessageBoxIcon.Error);
+        }
     }
 }
