@@ -39,20 +39,20 @@ namespace FlashDevelop
             Globals.MainForm = this;
             PluginBase.Initialize(this);
             DoubleBuffered = true;
-            InitializeErrorLog();
-            InitializeSettings();
-            InitializeLocalization();
+            using (StartupProfiler.Measure("MainForm.InitializeErrorLog")) InitializeErrorLog();
+            using (StartupProfiler.Measure("MainForm.InitializeSettings")) InitializeSettings();
+            using (StartupProfiler.Measure("MainForm.InitializeLocalization")) InitializeLocalization();
             if (InitializeFirstRun() != DialogResult.Abort)
             {
                 // Suspend layout!
                 SuspendLayout();
-                InitializeConfig();
-                InitializeRendering();
-                InitializeComponents();
-                InitializeProcessRunner();
-                InitializeSmartDialogs();
-                InitializeMainForm();
-                InitializeGraphics();
+                using (StartupProfiler.Measure("MainForm.InitializeConfig")) InitializeConfig();
+                using (StartupProfiler.Measure("MainForm.InitializeRendering")) InitializeRendering();
+                using (StartupProfiler.Measure("MainForm.InitializeComponents")) InitializeComponents();
+                using (StartupProfiler.Measure("MainForm.InitializeProcessRunner")) InitializeProcessRunner();
+                using (StartupProfiler.Measure("MainForm.InitializeSmartDialogs")) InitializeSmartDialogs();
+                using (StartupProfiler.Measure("MainForm.InitializeMainForm")) InitializeMainForm();
+                using (StartupProfiler.Measure("MainForm.InitializeGraphics")) InitializeGraphics();
                 Application.AddMessageFilter(this);
             }
             else Load += MainFormLoaded;
@@ -1156,8 +1156,11 @@ namespace FlashDevelop
             }
             else if (AppSettings.RestoreFileSession)
             {
-                string file = FileNameHelper.SessionData;
-                SessionManager.RestoreSession(file, SessionType.Startup);
+                using (StartupProfiler.Measure("OnMainFormLoad.RestoreSession"))
+                {
+                    string file = FileNameHelper.SessionData;
+                    SessionManager.RestoreSession(file, SessionType.Startup);
+                }
             }
             if (DocumentsLength() == 0)
             {
@@ -1170,12 +1173,14 @@ namespace FlashDevelop
             /**
             * Apply the default loaded theme
             */
-            ThemeManager.WalkControls(this);
+            using (StartupProfiler.Measure("OnMainFormLoad.WalkControls")) ThemeManager.WalkControls(this);
             /**
             * Notify plugins that the application is ready
             */
-            EventManager.DispatchEvent(this, new NotifyEvent(EventType.UIStarted));
-            EventManager.DispatchEvent(this, new NotifyEvent(EventType.Completion));
+            using (StartupProfiler.Measure("OnMainFormLoad.UIStarted"))
+                EventManager.DispatchEvent(this, new NotifyEvent(EventType.UIStarted));
+            using (StartupProfiler.Measure("OnMainFormLoad.Completion"))
+                EventManager.DispatchEvent(this, new NotifyEvent(EventType.Completion));
             /**
             * Start polling for file changes outside of the editor
             */
@@ -1183,11 +1188,11 @@ namespace FlashDevelop
             /**
             * Apply all settings to all documents
             */
-            ApplyAllSettings();
+            using (StartupProfiler.Measure("OnMainFormLoad.ApplyAllSettings")) ApplyAllSettings();
             /**
             * Initialize window and continue layout
             */
-            InitializeWindow();
+            using (StartupProfiler.Measure("OnMainFormLoad.InitializeWindow")) InitializeWindow();
             /**
             * Initializes the restart button
             */
@@ -1196,6 +1201,8 @@ namespace FlashDevelop
             * Check for updates when needed
             */
             CheckForUpdates();
+            StartupProfiler.Mark("OnMainFormLoad.Done");
+            StartupProfiler.DumpToFile();
         }
 
         /// <summary>

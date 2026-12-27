@@ -75,27 +75,35 @@ namespace FlashDevelop.Utilities
         {
             try
             {
-                Assembly pluginAssembly = Assembly.LoadFrom(fileName);
-                foreach (Type pluginType in pluginAssembly.GetTypes())
+                using (FlashDevelop.Helpers.StartupProfiler.Enabled
+                    ? FlashDevelop.Helpers.StartupProfiler.Measure("PluginServices.AddPlugin:" + Path.GetFileNameWithoutExtension(fileName))
+                    : null)
                 {
-                    if (!pluginType.IsPublic || pluginType.IsAbstract) continue;
-                    var typeInterface = pluginType.GetInterface("PluginCore.IPlugin", true);
-                    if (typeInterface is null) continue;
-                    var newPlugin = new AvailablePlugin(fileName)
+                    Assembly pluginAssembly = Assembly.LoadFrom(fileName);
+                    bool foundPlugin = false;
+                    foreach (Type pluginType in pluginAssembly.GetTypes())
                     {
-                        Instance = (IPlugin) Activator.CreateInstance(pluginAssembly.GetType(pluginType.ToString()))
-                    };
-                    if (newPlugin.Instance.Api != REQUIRED_API_LEVEL)
-                    {
-                        // Invalid plugin, ignore...
-                        throw new Exception("Required API level does not match.");
+                        if (!pluginType.IsPublic || pluginType.IsAbstract) continue;
+                        var typeInterface = pluginType.GetInterface("PluginCore.IPlugin", true);
+                        if (typeInterface is null) continue;
+                        foundPlugin = true;
+                        var newPlugin = new AvailablePlugin(fileName)
+                        {
+                            Instance = (IPlugin) Activator.CreateInstance(pluginAssembly.GetType(pluginType.ToString()))
+                        };
+                        if (newPlugin.Instance.Api != REQUIRED_API_LEVEL)
+                        {
+                            // Invalid plugin, ignore...
+                            throw new Exception("Required API level does not match.");
+                        }
+                        if (!PluginBase.Settings.DisabledPlugins.Contains(newPlugin.Instance.Guid))
+                        {
+                            newPlugin.Instance.Initialize();
+                            newPlugin.IsActive = true;
+                        }
+                        if (!AvailablePlugins.Contains(newPlugin)) AvailablePlugins.Add(newPlugin);
                     }
-                    if (!PluginBase.Settings.DisabledPlugins.Contains(newPlugin.Instance.Guid))
-                    {
-                        newPlugin.Instance.Initialize();
-                        newPlugin.IsActive = true;
-                    }
-                    if (!AvailablePlugins.Contains(newPlugin)) AvailablePlugins.Add(newPlugin);
+                    if (!foundPlugin) FlashDevelop.Helpers.StartupProfiler.Mark("PluginServices.NotAPlugin:" + Path.GetFileNameWithoutExtension(fileName));
                 }
             }
             catch (Exception ex)

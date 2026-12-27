@@ -15,6 +15,7 @@ namespace FlashDevelop
         [STAThread]
         static void Main(string[] arguments)
         {
+            FlashDevelop.Helpers.StartupProfiler.Mark("Program.Main");
             if (Win32.ShouldUseWin32())
             {
                 if (SingleInstanceApp.AlreadyExists)
