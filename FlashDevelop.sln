@@ -1,4 +1,4 @@
-﻿
+
 Microsoft Visual Studio Solution File, Format Version 12.00
 # Visual Studio Version 16
 VisualStudioVersion = 16.0.29021.104
@@ -88,6 +88,8 @@ EndProject
 Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "AS3Context.Tests", "Tests\External\Plugins\AS3Context.Tests\AS3Context.Tests.csproj", "{536FDE15-CA93-4F84-B1FF-08126C3C443A}"
 EndProject
 Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "HaxeTypeWizard", "External\Plugins\HaxeTypeWizard\HaxeTypeWizard.csproj", "{BBF3BC59-7FA1-4BE4-B0FD-2D91AB109889}"
+EndProject
+Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "CodeFormatterBatch", "External\Plugins\CodeFormatterBatch\CodeFormatterBatch.csproj", "{69A660D7-4A7F-4F0B-86DE-54380D6C73AB}"
 EndProject
 Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "Solution Items", "Solution Items", "{C714C81C-C491-42D7-AF9B-55A6E1F972FB}"
 	ProjectSection(SolutionItems) = preProject
@@ -1068,6 +1070,30 @@ Global
 		{12FA6A8C-FDEB-41AC-BCB8-9269106105C8}.Release+Tests|x64.Build.0 = Release|Any CPU
 		{12FA6A8C-FDEB-41AC-BCB8-9269106105C8}.Release+Tests|x86.ActiveCfg = Release|Any CPU
 		{12FA6A8C-FDEB-41AC-BCB8-9269106105C8}.Release+Tests|x86.Build.0 = Release|Any CPU
+		{69A660D7-4A7F-4F0B-86DE-54380D6C73AB}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{69A660D7-4A7F-4F0B-86DE-54380D6C73AB}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{69A660D7-4A7F-4F0B-86DE-54380D6C73AB}.Debug|x64.ActiveCfg = Debug|Any CPU
+		{69A660D7-4A7F-4F0B-86DE-54380D6C73AB}.Debug|x64.Build.0 = Debug|Any CPU
+		{69A660D7-4A7F-4F0B-86DE-54380D6C73AB}.Debug|x86.ActiveCfg = Debug|Any CPU
+		{69A660D7-4A7F-4F0B-86DE-54380D6C73AB}.Debug|x86.Build.0 = Debug|Any CPU
+		{69A660D7-4A7F-4F0B-86DE-54380D6C73AB}.Debug+Tests|Any CPU.ActiveCfg = Debug|Any CPU
+		{69A660D7-4A7F-4F0B-86DE-54380D6C73AB}.Debug+Tests|Any CPU.Build.0 = Debug|Any CPU
+		{69A660D7-4A7F-4F0B-86DE-54380D6C73AB}.Debug+Tests|x64.ActiveCfg = Debug|Any CPU
+		{69A660D7-4A7F-4F0B-86DE-54380D6C73AB}.Debug+Tests|x64.Build.0 = Debug|Any CPU
+		{69A660D7-4A7F-4F0B-86DE-54380D6C73AB}.Debug+Tests|x86.ActiveCfg = Debug|Any CPU
+		{69A660D7-4A7F-4F0B-86DE-54380D6C73AB}.Debug+Tests|x86.Build.0 = Debug|Any CPU
+		{69A660D7-4A7F-4F0B-86DE-54380D6C73AB}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{69A660D7-4A7F-4F0B-86DE-54380D6C73AB}.Release|Any CPU.Build.0 = Release|Any CPU
+		{69A660D7-4A7F-4F0B-86DE-54380D6C73AB}.Release|x64.ActiveCfg = Release|Any CPU
+		{69A660D7-4A7F-4F0B-86DE-54380D6C73AB}.Release|x64.Build.0 = Release|Any CPU
+		{69A660D7-4A7F-4F0B-86DE-54380D6C73AB}.Release|x86.ActiveCfg = Release|Any CPU
+		{69A660D7-4A7F-4F0B-86DE-54380D6C73AB}.Release|x86.Build.0 = Release|Any CPU
+		{69A660D7-4A7F-4F0B-86DE-54380D6C73AB}.Release+Tests|Any CPU.ActiveCfg = Release|Any CPU
+		{69A660D7-4A7F-4F0B-86DE-54380D6C73AB}.Release+Tests|Any CPU.Build.0 = Release|Any CPU
+		{69A660D7-4A7F-4F0B-86DE-54380D6C73AB}.Release+Tests|x64.ActiveCfg = Release|Any CPU
+		{69A660D7-4A7F-4F0B-86DE-54380D6C73AB}.Release+Tests|x64.Build.0 = Release|Any CPU
+		{69A660D7-4A7F-4F0B-86DE-54380D6C73AB}.Release+Tests|x86.ActiveCfg = Release|Any CPU
+		{69A660D7-4A7F-4F0B-86DE-54380D6C73AB}.Release+Tests|x86.Build.0 = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE

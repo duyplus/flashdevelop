@@ -1,39 +1,84 @@
+# --- OS / editor ---
 Thumbs.db
-*.config
-*.fda
-*.fdb
-*.fdl
-*.nupkg
-*.obj
-*.pdb
+desktop.ini
 *.suo
 *.user
-*.vs/
+*.userprefs
+*.swp
+*~
+
+# --- Visual Studio / MSBuild ---
+.vs/
+**/obj/
 *.vshost.exe
 *.vshost.exe.manifest
-**/obj/
+*.cache
+*.pdb
+*.ilk
+*.log
+*.tmp
+*.opendb
+*.db
+*.sdf
+*.opensdf
+
+# --- NuGet ---
+packages/
+*.nupkg
+project.lock.json
+project.assets.json
+
+# --- Test output ---
 **/NSubstitute.*
 **/nunit.framework.*
 **/Castle.Core.*
+*.Tests.dll
+*.Tests.pdb
+
+# --- Build output (main app) — exe/dll produced by MSBuild, NOT tracked ---
+/FlashDevelop/Bin/Debug/FlashDevelop.exe
+/FlashDevelop/Bin/Debug/FlashDevelop.exe.config
+/FlashDevelop/Bin/Debug/FlashDevelop64.exe
+/FlashDevelop/Bin/Debug/FlashDevelop64.exe.config
+/FlashDevelop/Bin/Debug/PluginCore.dll
+/FlashDevelop/Bin/Debug/PluginCore.pdb
+/FlashDevelop/Bin/Debug/FlashDevelop.pdb
+/FlashDevelop/Bin/Debug/FlashDevelop64.pdb
+/FlashDevelop/Bin/Debug/Exceptions.log
+/FlashDevelop/Bin/Debug/*.Tests.dll
+/FlashDevelop/Properties/AssemblyInfo.cs
+
+# --- Created at install/run time (only exist on the user's machine) ---
 /FlashDevelop/Bin/Debug/Apps/
 /FlashDevelop/Bin/Debug/Data/
-/FlashDevelop/Bin/Debug/Plugins/
 /FlashDevelop/Bin/Debug/Settings/FileStates/
 /FlashDevelop/Bin/Debug/Settings/FormStates/
 /FlashDevelop/Bin/Debug/Settings/Recovery/
 /FlashDevelop/Bin/Debug/Settings/Themes/CURRENT
+/FlashDevelop/Bin/Debug/Settings/*.fdb
+/FlashDevelop/Bin/Debug/Settings/*.fda
+/FlashDevelop/Bin/Debug/Settings/*.fdl
+
+# --- Plugins installed by users via AppMan (not built from source) ---
+/FlashDevelop/Bin/Debug/Plugins/
+
+# --- FDBuild tool (built from its own source) — exe produced, not tracked ---
 /FlashDevelop/Bin/Debug/Tools/fdbuild/fdbuild.exe
-/FlashDevelop/Bin/Debug/*.Tests.dll
-/FlashDevelop/Bin/Debug/Exceptions.log
-/FlashDevelop/Bin/Debug/FlashDevelop.*
-/FlashDevelop/Bin/Debug/FlashDevelop64.*
-/FlashDevelop/Bin/Debug/PluginCore.*
-/FlashDevelop/Properties/AssemblyInfo.cs
+/FlashDevelop/Bin/Debug/Tools/fdbuild/fdbuild.pdb
+/FlashDevelop/Bin/Debug/Tools/fdbuild/fdbuild.exe.config
+
+# --- Packaging artifacts (installer/zip) — build output, not committed ---
+/FlashDevelop/Installer/Binary/*.exe
+/FlashDevelop/Installer/Binary/*.zip
+
+# --- Legacy / moved to NuGet ---
 /FlashDevelop/Scripting.*
 /FlashDevelop/Bin/Debug/CSScriptLibrary.*
+/FlashDevelop/Bin/Debug/LitJSON.*
 /FlashDevelop/Bin/Debug/Microsoft.*
 /FlashDevelop/Bin/Debug/System.*
 /FlashDevelop/Bin/Debug/Mono.*
-/packages/
 /PluginCore/Bin
-FlashDevelop/Bin/Debug/LitJSON.*
+
+# --- Agent instruction file (not part of the app source) ---
+/GEMINI.md

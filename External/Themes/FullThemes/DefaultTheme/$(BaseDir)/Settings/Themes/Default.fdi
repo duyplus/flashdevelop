@@ -13,7 +13,7 @@
 #Global.UiRenderMode=Professional
 
 # Flat, Popup, Standard, System
-#ComboBox.FlatStyle=Popup
+ComboBox.FlatStyle=Popup
 
 ScrollBar.UseCustom=False
 #ScrollBar.HotForeColor=#888888
@@ -245,7 +245,7 @@ VS2005DockPaneStrip.ToolActiveBackColor=#FFFFFF
 VS2005DockPaneStrip.DocActiveBackColor=#FFFFFF
 VS2005DockPaneStrip.DocInactiveBackColor=#F0F0F0
 VS2005DockPaneStrip.TabSeparatorColor=#F0EFF3
-VS2005DockPaneStrip.TabStripColor=#FFBE3C
+VS2005DockPaneStrip.TabStripColor=#0078D4
 
 VS2005AutoHideStrip.ForeColor=#333333
 VS2005AutoHideStrip.BackColor=#F0F0F0

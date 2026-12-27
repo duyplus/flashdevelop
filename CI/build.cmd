@@ -53,6 +53,24 @@ del "FlashDevelop\Bin/Debug\System.*" /Q
 del "FlashDevelop\Bin/Debug\Microsoft.*" /Q
 del "FlashDevelop\Bin/Debug\Mono.CSharp.*" /Q
 
+:: Bundle a lean Flex SDK so the installer ships a working mxmlc out of the box
+:: (FLEX_HOME env var overrides the source; skipped automatically when missing)
+:: Only lib + frameworks\libs + frameworks\rsls + flex-sdk-description.xml are bundled:
+:: projects, locale, samples, themes, javascript and license files are not needed to compile
+if not defined FLEX_HOME set "FLEX_HOME=C:\FLEXSDK-4.16.1"
+if exist "%FLEX_HOME%\lib\mxmlc.jar" (
+    robocopy "%FLEX_HOME%\lib" "FlashDevelop\Bin\Debug\Tools\flexsdk\lib" /E /NFL /NDL /NJH /NJS
+    robocopy "%FLEX_HOME%\frameworks" "FlashDevelop\Bin\Debug\Tools\flexsdk\frameworks" /E /XD projects locale samples themes javascript /NFL /NDL /NJH /NJS
+    copy /y "%FLEX_HOME%\flex-sdk-description.xml" "FlashDevelop\Bin\Debug\Tools\flexsdk\" > nul
+    :: Strip license/notice/doc leftovers from the bundled SDK (not needed to compile)
+    del /q "FlashDevelop\Bin\Debug\Tools\flexsdk\lib\external\*LICENSE*" "FlashDevelop\Bin\Debug\Tools\flexsdk\lib\external\*NOTICE*" "FlashDevelop\Bin\Debug\Tools\flexsdk\lib\external\README.*" > nul 2>&1
+    for /d %%d in ("FlashDevelop\Bin\Debug\Tools\flexsdk\lib\external\*-LICENSES" "FlashDevelop\Bin\Debug\Tools\flexsdk\lib\external\*-LICENSE" "FlashDevelop\Bin\Debug\Tools\flexsdk\lib\external\*-NOTICES") do rmdir /s /q "%%d" > nul 2>&1
+    :: Drop mxmlc localized message bundles (mxmlc_xx.jar) - only the default mxmlc.jar is used
+    del /q "FlashDevelop\Bin\Debug\Tools\flexsdk\lib\mxmlc_*.jar" > nul 2>&1
+) else (
+    echo FLEX SDK source not found at %FLEX_HOME%, skipping bundling
+)
+
 :: Create the installer
 makensis FlashDevelop\Installer\Installer.nsi
 
