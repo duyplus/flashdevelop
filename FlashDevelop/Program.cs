@@ -77,14 +77,28 @@ namespace FlashDevelop
         /// </summary>
         static void InitializeProfileOptimization()
         {
+            // PathHelper.DataDir depends on PluginBase.MainForm which is not created yet.
+            var appDataDir = Path.Combine(PathHelper.AppDir, "Data");
+            if (!TryStartProfileOptimization(appDataDir))
+            {
+                TryStartProfileOptimization(Path.Combine(PathHelper.UserAppDir, "Data"));
+            }
+        }
+
+        static bool TryStartProfileOptimization(string dataDir)
+        {
             try
             {
-                var dataDir = PathHelper.DataDir;
                 if (!Directory.Exists(dataDir)) Directory.CreateDirectory(dataDir);
+                if (!Directory.Exists(dataDir)) return false;
                 System.Runtime.ProfileOptimization.SetProfileRoot(dataDir);
                 System.Runtime.ProfileOptimization.StartProfile("FlashDevelop.profile");
+                return true;
             }
-            catch { /* optional optimization, never break startup */ }
+            catch
+            {
+                return false;
+            }
         }
 
         /// <summary>
