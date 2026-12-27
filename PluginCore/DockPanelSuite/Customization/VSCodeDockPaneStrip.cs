@@ -76,7 +76,12 @@ namespace WeifenLuo.WinFormsUI.Docking
         const int _DocumentIconHeight = 16;
         const int _DocumentIconWidth = 16;
         const int _DocumentTextGapRight = 3;
+        const int _DocumentCloseButtonGapText = 2; // gap between tab text and the in-tab close button
         #endregion
+
+        static int DocumentCloseButtonSize => ScaleHelper.Scale(_DocumentIconHeight);
+
+        static int DocumentCloseButtonGapText => ScaleHelper.Scale(_DocumentCloseButtonGapText);
 
         FluentIconButton m_buttonClose;
 
@@ -117,6 +122,11 @@ namespace WeifenLuo.WinFormsUI.Docking
 
         readonly ToolTip m_toolTip;
         IContainer Components { get; }
+
+        // Tab under the mouse (hover) and tab that currently shows the close button
+        // inside itself (the hovered tab, or the active tab when no hover).
+        TabVSCode m_hoverTab;
+        TabVSCode m_closeButtonTab;
 
         #region Customizable Properties
 
@@ -549,6 +559,7 @@ namespace WeifenLuo.WinFormsUI.Docking
             {
                 if (EnsureDocumentTabVisible(DockPane.ActiveContent, false)) CalculateTabs();
             }
+            UpdateCloseButton();
             DrawTabStrip(e.Graphics);
         }
 
@@ -556,7 +567,64 @@ namespace WeifenLuo.WinFormsUI.Docking
         {
             SetInertButtons();
             SyncButtonColors();
+            UpdateCloseButton();
             Invalidate();
+        }
+
+        /// <summary>
+        /// Moves the close button into the hovered tab, or back to the active tab.
+        /// </summary>
+        void UpdateCloseButton()
+        {
+            if (m_hoverTab != null && Tabs.IndexOf(m_hoverTab) < 0)
+                m_hoverTab = null;
+
+            ShowCloseButtonOnTab(m_hoverTab ?? GetActiveDocumentTab());
+        }
+
+        TabVSCode GetActiveDocumentTab()
+        {
+            if (Appearance != DockPane.AppearanceStyle.Document)
+                return null;
+
+            foreach (TabVSCode tab in Tabs)
+            {
+                if (tab.Content == DockPane.ActiveContent)
+                    return tab;
+            }
+            return null;
+        }
+
+        void ShowCloseButtonOnTab(TabVSCode tab)
+        {
+            if (m_buttonClose is null)
+                return;
+
+            if (Appearance != DockPane.AppearanceStyle.Document || tab == null)
+                tab = null;
+            else if (Tabs.IndexOf(tab) < 0 || !tab.Content.DockHandler.CloseButton)
+                tab = null;
+
+            bool changed = !ReferenceEquals(tab, m_closeButtonTab);
+            m_closeButtonTab = tab;
+
+            int size = DocumentCloseButtonSize;
+            if (tab == null || tab.TabWidth <= size + DocumentTextGapRight)
+            {
+                // Not enough room in the tab (or nothing to close)
+                m_buttonClose.Bounds = new Rectangle(-size - 10, -size, size, size);
+            }
+            else
+            {
+                Rectangle rect = GetTabRectangle(Tabs.IndexOf(tab));
+                int x = rect.Right - DocumentTextGapRight - size;
+                int y = rect.Y + (rect.Height - size) / 2;
+                m_buttonClose.Bounds = DrawHelper.RtlTransform(this, new Rectangle(x, y, size, size));
+                m_buttonClose.Enabled = true;
+            }
+
+            if (changed)
+                Invalidate();
         }
 
         void SyncButtonColors()
@@ -856,9 +924,14 @@ namespace WeifenLuo.WinFormsUI.Docking
             Font measureFont = IsFluentTabStyle ? Font : BoldFont;
             Size sizeText = TextRenderer.MeasureText(content.DockHandler.TabText, measureFont, new Size(DocumentTabMaxWidth, height), DocumentTextFormat);
 
+            // The close button lives inside its tab, so that tab is wider to make room.
+            int closeWidth = (Tabs[index] == m_closeButtonTab)
+                ? DocumentCloseButtonSize + DocumentCloseButtonGapText
+                : 0;
+
             if (DockPane.DockPanel.ShowDocumentIcon)
-                return sizeText.Width + DocumentIconWidth + DocumentIconGapLeft + DocumentIconGapRight + DocumentTextGapRight;
-            return sizeText.Width + DocumentIconGapLeft + DocumentTextGapRight;
+                return sizeText.Width + DocumentIconWidth + DocumentIconGapLeft + DocumentIconGapRight + DocumentTextGapRight + closeWidth;
+            return sizeText.Width + DocumentIconGapLeft + DocumentTextGapRight + closeWidth;
         }
 
         void DrawTabStrip(Graphics g)
@@ -1172,6 +1245,11 @@ namespace WeifenLuo.WinFormsUI.Docking
                 if (Font.SizeInPoints <= 8F) rectText.Y -= ScaleHelper.Scale(1);
             }
 
+            // Reserve room for the in-tab close button so text does not slip under it
+            int closeExtra = (tab == m_closeButtonTab)
+                ? DocumentCloseButtonSize + DocumentCloseButtonGapText
+                : 0;
+
             if (DockPane.DockPanel.ShowDocumentIcon)
             {
                 rectText.X += rectIcon.Width + DocumentIconGapRight;
@@ -1181,10 +1259,10 @@ namespace WeifenLuo.WinFormsUI.Docking
                     rectText.Height = rect.Height;
                 }
                 rectText.Width = rect.Width - rectIcon.Width - DocumentIconGapLeft -
-                    DocumentIconGapRight - DocumentTextGapRight;
+                    DocumentIconGapRight - DocumentTextGapRight - closeExtra;
             }
             else
-                rectText.Width = rect.Width - DocumentIconGapLeft - DocumentTextGapRight;
+                rectText.Width = rect.Width - DocumentIconGapLeft - DocumentTextGapRight - closeExtra;
 
             Rectangle rectTab = DrawHelper.RtlTransform(this, rect);
             rectText = DrawHelper.RtlTransform(this, rectText);
@@ -1500,12 +1578,15 @@ namespace WeifenLuo.WinFormsUI.Docking
                 - DocumentButtonGapRight - buttonWidth;
             int y = rectTabStrip.Y + DocumentButtonGapTop;
 
-            // HACK - Mika
+            // For Document panes the close button lives inside its tab; the spot below
+            // is only a fallback that OnRefreshChanges/UpdateCloseButton replaces.
             Point point = new Point(x - 1, y);
             ButtonClose.Bounds = DrawHelper.RtlTransform(this, new Rectangle(point, buttonSize));
             point.Offset(-(DocumentButtonGapBetween + buttonWidth), 0);
             ButtonWindowList.Bounds = DrawHelper.RtlTransform(this, new Rectangle(point, buttonSize));
 
+            // Button was moved: force it to be (re)placed inside its tab
+            m_closeButtonTab = null;
             OnRefreshChanges();
 
             base.OnLayout (levent);
@@ -1513,6 +1594,13 @@ namespace WeifenLuo.WinFormsUI.Docking
 
         void Close_Click(object sender, EventArgs e)
         {
+            // The button lives inside its own tab: close that tab's content.
+            TabVSCode tab = m_closeButtonTab;
+            if (tab != null && tab.Content != null)
+            {
+                tab.Content.DockHandler.Close();
+                return;
+            }
             DockPane.CloseActiveContent();
         }
 
@@ -1553,8 +1641,18 @@ namespace WeifenLuo.WinFormsUI.Docking
                 m_toolTip.Active = true;
             }
 
+            m_hoverTab = index != -1 ? Tabs[index] as TabVSCode : null;
+            UpdateCloseButton();
+
             // requires further tracking of mouse hover behavior,
             ResetMouseEventArgs();
+        }
+
+        protected override void OnMouseLeave(EventArgs e)
+        {
+            base.OnMouseLeave(e);
+            m_hoverTab = null;
+            UpdateCloseButton();
         }
 
         protected override void OnRightToLeftChanged(EventArgs e)
