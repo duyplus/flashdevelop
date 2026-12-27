@@ -211,8 +211,10 @@ namespace ASCompletion
                     // File management
                     //
                     case EventType.FileOpen:
-                        ApplyMarkers(PluginBase.MainForm.CurrentDocument.SplitSci1);
-                        ApplyMarkers(PluginBase.MainForm.CurrentDocument.SplitSci2);
+                        var openDocument = PluginBase.MainForm.CurrentDocument;
+                        if (openDocument is null) break;
+                        ApplyMarkers(openDocument.SplitSci1);
+                        if (openDocument.SplitSci2 != null) ApplyMarkers(openDocument.SplitSci2);
                         break;
 
                     case EventType.FileSave:
@@ -250,7 +252,7 @@ namespace ASCompletion
                             {
                                 //remove the markers
                                 UpdateMarkersFromCache(document.SplitSci1);
-                                UpdateMarkersFromCache(document.SplitSci2);
+                                if (document.SplitSci2 != null) UpdateMarkersFromCache(document.SplitSci2);
                             }
                         }
                         goto case EventType.SyntaxChange;
@@ -820,7 +822,7 @@ namespace ASCompletion
             {
                 if (document.SciControl is null) continue;
                 UpdateMarkersFromCache(document.SplitSci1);
-                UpdateMarkersFromCache(document.SplitSci2);
+                if (document.SplitSci2 != null) UpdateMarkersFromCache(document.SplitSci2);
             }
         }
 

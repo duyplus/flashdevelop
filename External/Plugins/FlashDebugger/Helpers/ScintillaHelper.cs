@@ -28,7 +28,7 @@ namespace FlashDebugger
             var document = DocumentManager.FindDocument(fileName);
             if (document is null || !document.IsEditable) return;
             InitMarkers(document.SplitSci1);
-            InitMarkers(document.SplitSci2);
+            if (document.SplitSci2 != null) InitMarkers(document.SplitSci2);
         }
 
         public static void InitMarkers(ScintillaControl sci)
@@ -65,7 +65,7 @@ namespace FlashDebugger
             var document = DocumentManager.FindDocument(sender);
             if (document is null || !document.IsEditable) return;
             ApplyHighlights(document.SplitSci1, line, true);
-            ApplyHighlights(document.SplitSci2, line, false);
+            if (document.SplitSci2 != null) ApplyHighlights(document.SplitSci2, line, false);
         }
 
         public static void ApplyHighlights(ScintillaControl sender, int line) => ApplyHighlights(sender, line, true);
@@ -124,8 +124,11 @@ namespace FlashDebugger
             if (document is null || !document.IsEditable) return;
             document.SplitSci1.ModEventMask |= (int)ModificationFlags.ChangeMarker;
             document.SplitSci1.MarkerChanged -= SciControl_MarkerChanged;
-            document.SplitSci2.ModEventMask |= (int)ModificationFlags.ChangeMarker;
-            document.SplitSci2.MarkerChanged -= SciControl_MarkerChanged;
+            if (document.SplitSci2 != null)
+            {
+                document.SplitSci2.ModEventMask |= (int)ModificationFlags.ChangeMarker;
+                document.SplitSci2.MarkerChanged -= SciControl_MarkerChanged;
+            }
         }
 
         #endregion

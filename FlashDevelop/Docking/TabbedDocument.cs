@@ -104,6 +104,7 @@ namespace FlashDevelop.Docking
             set
             {
                 if (!IsEditable) return;
+                if (value && SplitSci2 is null) EnsureSplitEditor();
                 SplitContainer.Panel2Collapsed = !value;
                 if (value) SplitContainer.Panel2.Show();
                 else SplitContainer.Panel2.Hide();
@@ -140,8 +141,8 @@ namespace FlashDevelop.Docking
                     {
                         case ScintillaControl control when !Disposing && !IsDisposed: return control;
                         case SplitContainer {Name: "fdSplitView"} container when !Disposing && !IsDisposed:
-                            var sci2 = (ScintillaControl) container.Panel2.Controls[0];
-                            if (sci2.IsFocus) return sci2;
+                            var sci2 = SplitSci2;
+                            if (sci2 != null && sci2.IsFocus) return sci2;
                             var sci1 = (ScintillaControl) container.Panel1.Controls[0];
                             if (sci1.IsFocus) return sci1;
                             return lastEditor != null && lastEditor.Visible
@@ -243,17 +244,13 @@ namespace FlashDevelop.Docking
         {
             SplitSci1 = ScintillaManager.CreateControl(file, text, codepage);
             SplitSci1.Dock = DockStyle.Fill;
-            SplitSci2 = ScintillaManager.CreateControl(file, text, codepage);
-            SplitSci2.Dock = DockStyle.Fill;
             SplitContainer = new SplitContainer {Name = "fdSplitView"};
             SplitContainer.SplitterWidth = ScaleHelper.Scale(SplitContainer.SplitterWidth);
             SplitContainer.Orientation = Orientation.Horizontal;
             SplitContainer.BackColor = SystemColors.Control;
             SplitContainer.Panel1.Controls.Add(SplitSci1);
-            SplitContainer.Panel2.Controls.Add(SplitSci2);
             SplitContainer.Dock = DockStyle.Fill;
             SplitContainer.Panel2Collapsed = true;
-            SplitSci2.DocPointer = SplitSci1.DocPointer;
             SplitSci1.SavePointLeft += _ => Globals.MainForm.OnDocumentModify(this);
             SplitSci1.SavePointReached += _ =>
             {
@@ -261,10 +258,25 @@ namespace FlashDevelop.Docking
                 IsModified = false;
             };
             SplitSci1.FocusChanged += EditorFocusChanged;
-            SplitSci2.FocusChanged += EditorFocusChanged;
             SplitSci1.UpdateSync += EditorUpdateSync;
-            SplitSci2.UpdateSync += EditorUpdateSync;
             Controls.Add(SplitContainer);
+        }
+
+        /// <summary>
+        /// Lazily creates the second editor the first time the document is split.
+        /// </summary>
+        void EnsureSplitEditor()
+        {
+            if (SplitSci2 != null || SplitSci1 is null || SplitContainer is null) return;
+            var sci2 = ScintillaManager.CreateControl(SplitSci1.FileName, string.Empty, SplitSci1.Encoding.CodePage);
+            sci2.Dock = DockStyle.Fill;
+            SplitContainer.Panel2.Controls.Add(sci2);
+            sci2.DocPointer = SplitSci1.DocPointer;
+            sci2.FocusChanged += EditorFocusChanged;
+            sci2.UpdateSync += EditorUpdateSync;
+            SplitSci2 = sci2;
+            ScintillaManager.UpdateSyncProps(SplitSci1, sci2);
+            ScintillaManager.ApplySciSettings(sci2);
         }
 
         /// <summary>
@@ -275,6 +287,7 @@ namespace FlashDevelop.Docking
             if (!IsEditable) return;
             var sci1 = SplitSci1;
             var sci2 = SplitSci2;
+            if (sci2 is null) return;
             if (sender == sci2)
             {
                  sci1 = sci2;
@@ -294,8 +307,10 @@ namespace FlashDevelop.Docking
         {
             if (!sender.IsFocus) return;
             lastEditor = sender;
-            SplitSci1.DisableAllSciEvents = sender == SplitSci2;
-            SplitSci2.DisableAllSciEvents = sender == SplitSci1;
+            var sci2 = SplitSci2;
+            if (sci2 is null) return;
+            SplitSci1.DisableAllSciEvents = sender == sci2;
+            sci2.DisableAllSciEvents = sender == SplitSci1;
         }
 
         /// <summary>

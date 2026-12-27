@@ -1679,7 +1679,8 @@ namespace FlashDevelop
                     return true;
                 }
 
-                if (doc != null && doc.IsEditable && (hWnd == doc.SplitSci1.HandleSci || hWnd == doc.SplitSci2.HandleSci))
+                var docSplitSci2 = doc?.SplitSci2;
+                if (doc != null && doc.IsEditable && (hWnd == doc.SplitSci1.HandleSci || (docSplitSci2 != null && hWnd == docSplitSci2.HandleSci)))
                 {
                     Win32.SendMessage(hWnd, m.Msg, m.WParam, m.LParam);
                     return true;
@@ -2475,7 +2476,7 @@ namespace FlashDevelop
             {
                 if (document.SciControl is null) continue;
                 ScintillaManager.ApplySciSettings(document.SplitSci1, true);
-                ScintillaManager.ApplySciSettings(document.SplitSci2, true);
+                if (document.SplitSci2 != null) ScintillaManager.ApplySciSettings(document.SplitSci2, true);
             }
             frInFilesDialog.UpdateSettings();
             StatusStrip.Visible = AppSettings.ViewStatusBar;

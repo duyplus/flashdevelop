@@ -771,7 +771,7 @@ namespace AS3Context
                 int start = MBSafeColumn(sci1, line, int.Parse(m.Groups["col"].Value) - 1);
                 if (line == sci1.LineCount && start == 0 && line > 0) start = -1;
                 AddSquiggles(sci1, line, start, start + 1);
-                AddSquiggles(sci2, line, start, start + 1);
+                if (sci2 != null) AddSquiggles(sci2, line, start, start + 1);
             }
             catch { }
         }
