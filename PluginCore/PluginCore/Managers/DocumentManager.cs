@@ -111,6 +111,10 @@ namespace PluginCore.Managers
         /// Finds the document by the ScintillaControl
         /// </summary>
         public static ITabbedDocument FindDocument(ScintillaControl sci)
-            => PluginBase.MainForm.Documents.FirstOrDefault(document => document.SciControl == sci);
+        {
+            var active = PluginBase.MainForm.CurrentDocument;
+            if (active != null && active.SciControl == sci) return active;
+            return PluginBase.MainForm.Documents.FirstOrDefault(document => document.SciControl == sci);
+        }
     }
 }

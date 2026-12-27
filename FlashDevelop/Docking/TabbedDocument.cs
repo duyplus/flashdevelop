@@ -118,7 +118,14 @@ namespace FlashDevelop.Docking
         /// <summary>
         /// Does this document's pane have any other documents?
         /// </summary> 
-        public bool IsAloneInPane => PluginBase.MainForm.Documents.Count(it => it.DockHandler.PanelPane == DockHandler.PanelPane) <= 1;
+        public bool IsAloneInPane
+        {
+            get
+            {
+                if (PluginBase.MainForm is MainForm mainForm) return mainForm.IsDocumentAloneInPane(this);
+                return PluginBase.MainForm.Documents.Count(it => it.DockHandler.PanelPane == DockHandler.PanelPane) <= 1;
+            }
+        }
 
         /// <summary>
         /// Current ScintillaControl of the document

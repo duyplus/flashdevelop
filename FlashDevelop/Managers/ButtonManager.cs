@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Text;
 using System.Windows.Forms;
 using FlashDevelop.Settings;
@@ -6,24 +7,300 @@ using PluginCore;
 using PluginCore.Helpers;
 using PluginCore.Localization;
 using PluginCore.Managers;
+using ScintillaNet;
 
 namespace FlashDevelop.Managers
 {
     class ButtonManager
     {
+        internal enum FlagActionKind
+        {
+            None, Check, Uncheck, Enable, Disable, Visible, Invisible
+        }
+
+        internal enum FlagKind
+        {
+            Unknown,
+            IsEditable, IsSplitted, IsModified, IsUntitled, HasBookmarks, IsAloneInPane,
+            HasModified, HasClosedDocs, ProcessIsRunning, StandaloneMode, MultiInstanceMode,
+            IsFullScreen, IsOnlyInstance, TracksBoolean,
+            CanUndo, CanRedo, CanPaste, HasSelection, SaveBOM, IsUnicode,
+            SyntaxIs, DistroIs, IsActiveSyntax, IsActiveEncoding, IsActiveEOL, IsDefaultEncoding
+        }
+
+        internal readonly struct ParsedFlag
+        {
+            public readonly FlagActionKind Action;
+            public readonly FlagKind Kind;
+            public readonly bool Negated;
+            public readonly string Argument;
+
+            public ParsedFlag(FlagActionKind action, FlagKind kind, bool negated, string argument)
+            {
+                Action = action;
+                Kind = kind;
+                Negated = negated;
+                Argument = argument;
+            }
+        }
+
+        static readonly Dictionary<string, ParsedFlag[]> parsedFlagCache = new Dictionary<string, ParsedFlag[]>(StringComparer.Ordinal);
+        static readonly object parsedFlagCacheLock = new object();
+
         /// <summary>
         /// Updates the flagged buttons
         /// </summary>
         public static void UpdateFlaggedButtons()
         {
-            if (PluginBase.MainForm.CurrentDocument is null) return;
+            var mainForm = PluginBase.MainForm;
+            var document = mainForm?.CurrentDocument;
+            if (document is null) return;
+            FlagEvaluationContext context = null;
             foreach (var item in StripBarManager.Items)
             {
-                var actions = ((ItemData)item.Tag).Flags.Split('+');
-                foreach (var action in actions)
+                if (!(item?.Tag is ItemData itemData)) continue;
+                var rawFlags = itemData.Flags;
+                if (string.IsNullOrEmpty(rawFlags)) continue;
+                var parsed = GetParsedFlags(rawFlags);
+                if (parsed.Length == 0) continue;
+                context ??= new FlagEvaluationContext(mainForm, document);
+                var index = 0;
+                while (index < parsed.Length)
                 {
-                    bool value = ValidateFlagAction(item, action);
-                    ExecuteFlagAction(item, action, value);
+                    var action = parsed[index].Action;
+                    var value = true;
+                    while (index < parsed.Length && parsed[index].Action == action)
+                    {
+                        if (value && !EvaluateFlagCondition(parsed[index], itemData, context)) value = false;
+                        index++;
+                    }
+                    if (action != FlagActionKind.None) ApplyFlagAction(item, action, value);
+                }
+            }
+        }
+
+        internal static ParsedFlag[] GetParsedFlags(string rawFlags)
+        {
+            if (string.IsNullOrEmpty(rawFlags)) return Array.Empty<ParsedFlag>();
+            lock (parsedFlagCacheLock)
+            {
+                if (parsedFlagCache.TryGetValue(rawFlags, out var cached)) return cached;
+            }
+            var parsed = ParseFlags(rawFlags);
+            lock (parsedFlagCacheLock)
+            {
+                parsedFlagCache[rawFlags] = parsed;
+            }
+            return parsed;
+        }
+
+        internal static ParsedFlag[] ParseFlags(string rawFlags)
+        {
+            if (string.IsNullOrEmpty(rawFlags)) return Array.Empty<ParsedFlag>();
+            var parts = rawFlags.Split('+');
+            var result = new List<ParsedFlag>();
+            foreach (var part in parts)
+            {
+                if (string.IsNullOrEmpty(part)) continue;
+                var colonIndex = part.IndexOf(':');
+                if (colonIndex <= 0 || !TryParseActionKind(part.Substring(0, colonIndex), out var partAction)) continue;
+                var conditionsPart = part.Substring(colonIndex + 1);
+                var added = false;
+                foreach (var rawCondition in conditionsPart.Split('|'))
+                {
+                    var condition = rawCondition.Trim();
+                    if (condition.Length == 0) continue;
+                    var nestedColon = condition.IndexOf(':');
+                    if (nestedColon > 0 && TryParseActionKind(condition.Substring(0, nestedColon), out _))
+                    {
+                        condition = condition.Substring(nestedColon + 1).Trim();
+                        if (condition.Length == 0) continue;
+                    }
+                    var negated = false;
+                    if (condition.StartsWith("!", StringComparison.Ordinal))
+                    {
+                        negated = true;
+                        condition = condition.Substring(1);
+                    }
+                    string argument = null;
+                    FlagKind kind;
+                    var question = condition.IndexOf('?');
+                    if (question > 0)
+                    {
+                        var name = condition.Substring(0, question);
+                        argument = condition.Substring(question + 1);
+                        if (argument.IndexOf('?') >= 0) kind = FlagKind.Unknown;
+                        else if (name == "SyntaxIs") kind = FlagKind.SyntaxIs;
+                        else if (name == "DistroIs") kind = FlagKind.DistroIs;
+                        else kind = FlagKind.Unknown;
+                    }
+                    else kind = ParseFlagKind(condition);
+                    result.Add(new ParsedFlag(partAction, kind, negated, argument));
+                    added = true;
+                }
+                if (!added) result.Add(new ParsedFlag(partAction, FlagKind.Unknown, false, null));
+            }
+            return result.ToArray();
+        }
+
+        static bool TryParseActionKind(string prefix, out FlagActionKind action)
+        {
+            switch (prefix)
+            {
+                case "Check": action = FlagActionKind.Check; return true;
+                case "Uncheck": action = FlagActionKind.Uncheck; return true;
+                case "Enable": action = FlagActionKind.Enable; return true;
+                case "Disable": action = FlagActionKind.Disable; return true;
+                case "Visible": action = FlagActionKind.Visible; return true;
+                case "Invisible": action = FlagActionKind.Invisible; return true;
+                default: action = FlagActionKind.None; return false;
+            }
+        }
+
+        static FlagKind ParseFlagKind(string name)
+        {
+            switch (name)
+            {
+                case "IsEditable": return FlagKind.IsEditable;
+                case "IsSplitted": return FlagKind.IsSplitted;
+                case "IsModified": return FlagKind.IsModified;
+                case "IsUntitled": return FlagKind.IsUntitled;
+                case "HasBookmarks": return FlagKind.HasBookmarks;
+                case "IsAloneInPane": return FlagKind.IsAloneInPane;
+                case "HasModified": return FlagKind.HasModified;
+                case "HasClosedDocs": return FlagKind.HasClosedDocs;
+                case "ProcessIsRunning": return FlagKind.ProcessIsRunning;
+                case "StandaloneMode": return FlagKind.StandaloneMode;
+                case "MultiInstanceMode": return FlagKind.MultiInstanceMode;
+                case "IsFullScreen": return FlagKind.IsFullScreen;
+                case "IsOnlyInstance": return FlagKind.IsOnlyInstance;
+                case "TracksBoolean": return FlagKind.TracksBoolean;
+                case "CanUndo": return FlagKind.CanUndo;
+                case "CanRedo": return FlagKind.CanRedo;
+                case "CanPaste": return FlagKind.CanPaste;
+                case "HasSelection": return FlagKind.HasSelection;
+                case "SaveBOM": return FlagKind.SaveBOM;
+                case "IsUnicode": return FlagKind.IsUnicode;
+                case "IsActiveSyntax": return FlagKind.IsActiveSyntax;
+                case "IsActiveEncoding": return FlagKind.IsActiveEncoding;
+                case "IsActiveEOL": return FlagKind.IsActiveEOL;
+                case "IsDefaultEncoding": return FlagKind.IsDefaultEncoding;
+                default: return FlagKind.Unknown;
+            }
+        }
+
+        static bool IsSciCondition(FlagKind kind)
+        {
+            switch (kind)
+            {
+                case FlagKind.CanUndo:
+                case FlagKind.CanRedo:
+                case FlagKind.CanPaste:
+                case FlagKind.HasSelection:
+                case FlagKind.SaveBOM:
+                case FlagKind.IsUnicode:
+                case FlagKind.SyntaxIs:
+                case FlagKind.DistroIs:
+                case FlagKind.IsActiveSyntax:
+                case FlagKind.IsActiveEncoding:
+                case FlagKind.IsActiveEOL:
+                case FlagKind.IsDefaultEncoding:
+                    return true;
+                default:
+                    return false;
+            }
+        }
+
+        static bool EvaluateFlagCondition(ParsedFlag flag, ItemData itemData, FlagEvaluationContext context)
+        {
+            var kind = flag.Kind;
+            if (kind == FlagKind.Unknown) return true;
+            if (context.Sci == null && IsSciCondition(kind)) return true;
+            if (kind == FlagKind.IsOnlyInstance)
+            {
+                var count = context.MainForm.GetInstanceCount();
+                return flag.Negated ? count != 1 : count <= 1;
+            }
+            if (kind == FlagKind.TracksBoolean)
+            {
+                var tracked = (bool)((SettingObject)PluginBase.Settings).GetValue(itemData.Tag);
+                return flag.Negated ? !tracked : tracked;
+            }
+            bool result;
+            switch (kind)
+            {
+                case FlagKind.IsEditable: result = context.IsEditable; break;
+                case FlagKind.IsSplitted: result = context.IsSplitted; break;
+                case FlagKind.IsModified: result = context.IsModified; break;
+                case FlagKind.IsUntitled: result = context.IsUntitled; break;
+                case FlagKind.HasBookmarks: result = context.HasBookmarks; break;
+                case FlagKind.IsAloneInPane: result = context.IsAloneInPane; break;
+                case FlagKind.HasModified: result = context.HasModified; break;
+                case FlagKind.HasClosedDocs: result = context.HasClosedDocs; break;
+                case FlagKind.ProcessIsRunning: result = context.ProcessIsRunning; break;
+                case FlagKind.StandaloneMode: result = context.StandaloneMode; break;
+                case FlagKind.MultiInstanceMode: result = context.MultiInstanceMode; break;
+                case FlagKind.IsFullScreen: result = context.IsFullScreen; break;
+                case FlagKind.CanUndo: result = context.CanUndo; break;
+                case FlagKind.CanRedo: result = context.CanRedo; break;
+                case FlagKind.CanPaste: result = context.CanPaste; break;
+                case FlagKind.HasSelection: result = context.HasSelection; break;
+                case FlagKind.SaveBOM: result = context.SaveBOM; break;
+                case FlagKind.IsUnicode: result = context.IsUnicode; break;
+                case FlagKind.SyntaxIs: result = flag.Argument != null && flag.Argument == context.ActiveSyntaxUpper; break;
+                case FlagKind.DistroIs: result = flag.Argument != null && flag.Argument == DistroConfig.DISTRIBUTION_NAME; break;
+                case FlagKind.IsActiveSyntax: result = itemData.Tag == context.ConfigurationLanguage; break;
+                case FlagKind.IsActiveEncoding: result = itemData.Tag == context.ActiveEncodingTag; break;
+                case FlagKind.IsActiveEOL: result = itemData.Tag == context.ActiveEolTag; break;
+                case FlagKind.IsDefaultEncoding: result = context.IsDefaultEncoding; break;
+                default: return true;
+            }
+            return flag.Negated ? !result : result;
+        }
+
+        sealed class FlagEvaluationContext
+        {
+            public readonly IMainForm MainForm;
+            public readonly ScintillaControl Sci;
+            public readonly bool IsEditable, IsSplitted, IsModified, IsUntitled, HasBookmarks, IsAloneInPane;
+            public readonly bool HasModified, HasClosedDocs, ProcessIsRunning, StandaloneMode, MultiInstanceMode, IsFullScreen;
+            public readonly bool CanUndo, CanRedo, CanPaste, HasSelection, SaveBOM, IsUnicode, IsDefaultEncoding;
+            public readonly string ConfigurationLanguage;
+            public readonly string ActiveSyntaxUpper;
+            public readonly string ActiveEncodingTag;
+            public readonly string ActiveEolTag;
+
+            public FlagEvaluationContext(IMainForm mainForm, ITabbedDocument document)
+            {
+                MainForm = mainForm;
+                IsEditable = document.IsEditable;
+                IsSplitted = document.IsSplitted;
+                IsModified = document.IsModified;
+                IsUntitled = document.IsUntitled;
+                HasBookmarks = document.HasBookmarks;
+                IsAloneInPane = (mainForm as MainForm)?.IsDocumentAloneInPane(document) ?? document.IsAloneInPane;
+                HasModified = (mainForm as MainForm)?.HasAnyModifiedDocument() ?? mainForm.HasModifiedDocuments;
+                HasClosedDocs = OldTabsManager.OldTabs.Count > 0;
+                ProcessIsRunning = mainForm.ProcessIsRunning;
+                StandaloneMode = mainForm.StandaloneMode;
+                MultiInstanceMode = mainForm.MultiInstanceMode;
+                IsFullScreen = mainForm.IsFullScreen;
+                Sci = document.SciControl;
+                if (Sci != null)
+                {
+                    var codepage = Sci.Encoding.CodePage;
+                    CanUndo = Sci.CanUndo;
+                    CanRedo = Sci.CanRedo;
+                    CanPaste = Sci.CanPaste;
+                    HasSelection = Sci.SelTextSize > 0;
+                    SaveBOM = Sci.SaveBOM;
+                    IsUnicode = ScintillaManager.IsUnicode(codepage);
+                    ConfigurationLanguage = Sci.ConfigurationLanguage ?? string.Empty;
+                    ActiveSyntaxUpper = ConfigurationLanguage.ToUpper();
+                    var activeEncoding = codepage == Encoding.Default.CodePage ? 0 : codepage;
+                    ActiveEncodingTag = activeEncoding.ToString();
+                    ActiveEolTag = Sci.EOLMode.ToString();
+                    IsDefaultEncoding = codepage == Encoding.Default.CodePage;
                 }
             }
         }
@@ -240,35 +517,40 @@ namespace FlashDevelop.Managers
         /// </summary>
         public static void ExecuteFlagAction(ToolStripItem item, string action, bool value)
         {
-            if (action.StartsWithOrdinal("Check:"))
+            if (action.StartsWithOrdinal("Check:")) ApplyFlagAction(item, FlagActionKind.Check, value);
+            else if (action.StartsWithOrdinal("Uncheck:")) ApplyFlagAction(item, FlagActionKind.Uncheck, value);
+            else if (action.StartsWithOrdinal("Enable:")) ApplyFlagAction(item, FlagActionKind.Enable, value);
+            else if (action.StartsWithOrdinal("Disable:")) ApplyFlagAction(item, FlagActionKind.Disable, value);
+            else if (action.StartsWithOrdinal("Visible:")) ApplyFlagAction(item, FlagActionKind.Visible, value);
+            else if (action.StartsWithOrdinal("Invisible:")) ApplyFlagAction(item, FlagActionKind.Invisible, value);
+        }
+
+        static void ApplyFlagAction(ToolStripItem item, FlagActionKind action, bool value)
+        {
+            switch (action)
             {
-                if (item is ToolStripMenuItem menuItem)
-                {
-                    menuItem.Checked = value;
-                }
-            }
-            else if (action.StartsWithOrdinal("Uncheck:"))
-            {
-                if (item is ToolStripMenuItem menuItem)
-                {
-                    menuItem.Checked = !value;
-                }
-            }
-            else if (action.StartsWithOrdinal("Enable:"))
-            {
-                item.Enabled = value;
-            }
-            else if (action.StartsWithOrdinal("Disable:"))
-            {
-                item.Enabled = !value;
-            }
-            else if (action.StartsWithOrdinal("Visible:"))
-            {
-                item.Visible = value;
-            }
-            else if (action.StartsWithOrdinal("Invisible:"))
-            {
-                item.Visible = !value;
+                case FlagActionKind.Check:
+                    if (item is ToolStripMenuItem menuItem && menuItem.Checked != value) menuItem.Checked = value;
+                    break;
+                case FlagActionKind.Uncheck:
+                    if (item is ToolStripMenuItem menuItem2)
+                    {
+                        var checkedValue = !value;
+                        if (menuItem2.Checked != checkedValue) menuItem2.Checked = checkedValue;
+                    }
+                    break;
+                case FlagActionKind.Enable:
+                    if (item.Enabled != value) item.Enabled = value;
+                    break;
+                case FlagActionKind.Disable:
+                    if (item.Enabled != !value) item.Enabled = !value;
+                    break;
+                case FlagActionKind.Visible:
+                    if (item.Visible != value) item.Visible = value;
+                    break;
+                case FlagActionKind.Invisible:
+                    if (item.Visible != !value) item.Visible = !value;
+                    break;
             }
         }
 

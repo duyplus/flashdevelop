@@ -285,6 +285,36 @@ namespace FlashDevelop
         public bool HasModifiedDocuments => Documents.Any(static it => it.IsModified);
 
         /// <summary>
+        /// Allocation-free check whether any open document is modified.
+        /// </summary>
+        internal bool HasAnyModifiedDocument()
+        {
+            foreach (var pane in DockPanel.Panes)
+            {
+                if (pane.DockState != DockState.Document) continue;
+                foreach (var content in pane.Contents)
+                {
+                    if (content is TabbedDocument document && document.IsModified) return true;
+                }
+            }
+            return false;
+        }
+
+        /// <summary>
+        /// Allocation-free check whether the given document is alone in its dock pane.
+        /// </summary>
+        internal bool IsDocumentAloneInPane(ITabbedDocument document)
+        {
+            var pane = document?.DockHandler?.PanelPane;
+            if (pane is null) return true;
+            foreach (var content in pane.Contents)
+            {
+                if (content != document && content is TabbedDocument) return false;
+            }
+            return true;
+        }
+
+        /// <summary>
         /// Gets or sets the WorkingDirectory
         /// </summary>
         public string WorkingDirectory
