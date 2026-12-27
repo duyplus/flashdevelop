@@ -1139,33 +1139,49 @@ namespace WeifenLuo.WinFormsUI.Docking
             if (tab.TabWidth == 0)
                 return;
 
-            Rectangle rectIcon = new Rectangle(
-                rect.X + DocumentIconGapLeft,
-                rect.Y + rect.Height - 1 - DocumentIconGapBottom - DocumentIconHeight,
-                DocumentIconWidth, DocumentIconHeight);
-            Rectangle rectText = rectIcon;
-
             string tabStyle = PluginCore.PluginBase.MainForm.GetThemeValue("VSCodeDockPaneStrip.TabStyle");
             bool fluent = IsFluentTabStyle;
             Font textFont = fluent ? Font : BoldFont;
 
-            // Adjust text
-            double scale = ScaleHelper.GetScale();
-            if (scale >= 1.5)
+            // Fluent vertically centers the icon and text in the tab; the legacy
+            // VSCode style pins the icon to the bottom edge of the tab.
+            int iconY = fluent ? rect.Y + (rect.Height - DocumentIconHeight) / 2
+                               : rect.Y + rect.Height - 1 - DocumentIconGapBottom - DocumentIconHeight;
+            Rectangle rectIcon = new Rectangle(
+                rect.X + DocumentIconGapLeft,
+                iconY,
+                DocumentIconWidth, DocumentIconHeight);
+            Rectangle rectText = rectIcon;
+
+            if (fluent)
             {
-                string tabSize = PluginCore.PluginBase.MainForm.GetThemeValue("VSCodeDockPaneStrip.TabSize");
-                if (tabSize == "Default") rectText.Y += ScaleHelper.Scale(1);
+                // Span the full tab height so TextRenderer vertical-centers the text.
+                rectText.Y = rect.Y;
+                rectText.Height = rect.Height;
             }
-            else rectText.Y += ScaleHelper.Scale(2);
-            if (Font.SizeInPoints <= 8F) rectText.Y -= ScaleHelper.Scale(1);
+            else
+            {
+                // Adjust text
+                double scale = ScaleHelper.GetScale();
+                if (scale >= 1.5)
+                {
+                    string tabSize = PluginCore.PluginBase.MainForm.GetThemeValue("VSCodeDockPaneStrip.TabSize");
+                    if (tabSize == "Default") rectText.Y += ScaleHelper.Scale(1);
+                }
+                else rectText.Y += ScaleHelper.Scale(2);
+                if (Font.SizeInPoints <= 8F) rectText.Y -= ScaleHelper.Scale(1);
+            }
 
             if (DockPane.DockPanel.ShowDocumentIcon)
             {
                 rectText.X += rectIcon.Width + DocumentIconGapRight;
-                rectText.Y = rect.Y;
+                if (!fluent)
+                {
+                    rectText.Y = rect.Y;
+                    rectText.Height = rect.Height;
+                }
                 rectText.Width = rect.Width - rectIcon.Width - DocumentIconGapLeft -
                     DocumentIconGapRight - DocumentTextGapRight;
-                rectText.Height = rect.Height;
             }
             else
                 rectText.Width = rect.Width - DocumentIconGapLeft - DocumentTextGapRight;
@@ -1193,16 +1209,8 @@ namespace WeifenLuo.WinFormsUI.Docking
                     else g.FillPath(fillBrush, path);
                 }
 
-                Color accentColor = DockPanelStripRenderer.GetAccentColor("VSCodeDockPaneStrip.DocActiveAccentColor");
                 if (fluent)
                 {
-                    int bar = Math.Max(2, ScaleHelper.Scale(2));
-                    int inset = Math.Min(FluentCornerRadius, Math.Max(0, rectTab.Width / 2));
-                    using (var accentBrush = new SolidBrush(accentColor))
-                    {
-                        g.FillRectangle(accentBrush, rectTab.Left + inset, rectTab.Top,
-                            Math.Max(1, rectTab.Width - inset * 2), Math.Min(bar, rectTab.Height));
-                    }
                     using (var borderPen = new Pen(DocumentTabActiveBorderColor))
                     {
                         if (tabStyle == "Rect") g.DrawRectangle(borderPen, rectTab.X, rectTab.Y, rectTab.Width - 1, rectTab.Height - 1);
@@ -1227,7 +1235,9 @@ namespace WeifenLuo.WinFormsUI.Docking
                         stripRect.Y += 1;
                         g.FillRectangle(stripBrush, stripRect);
                     }
-                    // 1px accent line at top of active tab
+                    // 1px accent line at top of active tab (legacy VSCode style only;
+                    // the Fluent style intentionally has no top accent bar)
+                    Color accentColor = DockPanelStripRenderer.GetAccentColor("VSCodeDockPaneStrip.DocActiveAccentColor");
                     using (var accentBrush = new SolidBrush(accentColor))
                     {
                         g.FillRectangle(accentBrush, rectTab.Left, rectTab.Top, rectTab.Width, 1);
