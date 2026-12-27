@@ -5,6 +5,7 @@ using System;
 using System.Collections.Generic;
 using System.Drawing;
 using System.IO;
+using System.Reflection;
 using System.Windows.Forms;
 
 namespace FlashDevelop.Managers
@@ -16,6 +17,25 @@ namespace FlashDevelop.Managers
         /// </summary>
         static readonly Dictionary<string, string> valueMap = new Dictionary<string, string>();
 
+        static readonly Dictionary<string, Color> colorCache = new Dictionary<string, Color>();
+        static readonly Dictionary<Type, Dictionary<string, PropertyInfo>> propertyCache = new Dictionary<Type, Dictionary<string, PropertyInfo>>();
+
+        static readonly string[] BasicColorProps =
+        {
+            "BackColor", "ForeColor", "BackgroundColor", "ActiveLinkColor", "DisabledLinkColor",
+            "LinkColor", "BorderColor", "ActiveForeColor", "DisabledTextColor", "DisabledBorderColor",
+            "CurrentPositionColor", "DisabledBackColor", "GridLineColor", "HotForeColor", "HotArrowColor",
+            "ActiveArrowColor", "ArrowColor"
+        };
+
+        static readonly string[] PropertyGridColorProps =
+        {
+            "ViewBackColor", "ViewForeColor", "ViewBorderColor", "HelpBackColor", "HelpForeColor",
+            "HelpBorderColor", "CategoryForeColor", "CategorySplitterColor", "CommandsBackColor",
+            "CommandsActiveLinkColor", "CommandsDisabledLinkColor", "CommandsForeColor", "CommandsLinkColor",
+            "LineColor"
+        };
+
         /// <summary>
         /// Gets a value entry from the config.
         /// </summary>
@@ -26,8 +46,19 @@ namespace FlashDevelop.Managers
         /// </summary>
         public static Color GetThemeColor(string id)
         {
-            try { return ColorTranslator.FromHtml(GetThemeValue(id)); }
-            catch { return Color.Empty; }
+            if (colorCache.TryGetValue(id, out var cached)) return cached;
+            Color color;
+            try
+            {
+                var value = GetThemeValue(id);
+                color = value is null ? Color.Empty : ColorTranslator.FromHtml(value);
+            }
+            catch
+            {
+                color = Color.Empty;
+            }
+            colorCache[id] = color;
+            return color;
         }
 
         /// <summary>
@@ -38,16 +69,7 @@ namespace FlashDevelop.Managers
             try
             {
                 if (!File.Exists(file)) return;
-                valueMap.Clear();
-                var lines = File.ReadAllLines(file);
-                foreach (var rawLine in lines)
-                {
-                    var line = rawLine.Trim();
-                    if (line.Length < 2 || line.StartsWith('#')) continue;
-                    var entry = line.Split(new[] { '=' }, 2);
-                    if (entry.Length < 2) continue;
-                    valueMap[entry[0]] = entry[1];
-                }
+                LoadThemeValues(File.ReadAllLines(file));
                 var currentFile = Path.Combine(PathHelper.ThemesDir, "CURRENT");
                 if (file != currentFile) File.Copy(file, currentFile, true);
             }
@@ -55,6 +77,35 @@ namespace FlashDevelop.Managers
             {
                 ErrorManager.ShowError(ex);
             }
+        }
+
+        internal static void LoadThemeValues(IEnumerable<string> lines)
+        {
+            valueMap.Clear();
+            colorCache.Clear();
+            foreach (var rawLine in lines)
+            {
+                var line = rawLine.Trim();
+                if (line.Length < 2 || line.StartsWith('#')) continue;
+                var entry = line.Split(new[] { '=' }, 2);
+                if (entry.Length < 2) continue;
+                valueMap[entry[0]] = entry[1];
+            }
+        }
+
+        static PropertyInfo GetPropertyCached(Type type, string propName)
+        {
+            if (!propertyCache.TryGetValue(type, out var props))
+            {
+                props = new Dictionary<string, PropertyInfo>();
+                propertyCache[type] = props;
+            }
+            if (!props.TryGetValue(propName, out var prop))
+            {
+                prop = type.GetProperty(propName);
+                props[propName] = prop;
+            }
+            return prop;
         }
 
         /// <summary>
@@ -97,9 +148,10 @@ namespace FlashDevelop.Managers
                         }
                         break;
                 }
-                var info = obj.GetType().GetProperty("UseTheme");
+                var info = GetPropertyCached(obj.GetType(), "UseTheme");
                 if (info != null && info.CanWrite)
                 {
+                    if (info.CanRead && Equals(info.GetValue(obj, null), use)) return;
                     info.SetValue(obj, use, null);
                 }
             }
@@ -186,25 +238,12 @@ namespace FlashDevelop.Managers
                 if (useIn && type.BaseType != null) ThemeControl(obj, type.BaseType);
                 string name = ThemeHelper.GetFilteredTypeName(type);
                 // Apply all basic style settings
-                ApplyPropColor(obj, name + ".BackColor");
-                ApplyPropColor(obj, name + ".ForeColor");
-                ApplyPropColor(obj, name + ".BackgroundColor");
-                ApplyPropColor(obj, name + ".ActiveLinkColor");
-                ApplyPropColor(obj, name + ".DisabledLinkColor");
-                ApplyPropColor(obj, name + ".LinkColor");
-                ApplyPropColor(obj, name + ".BorderColor");
-                ApplyPropColor(obj, name + ".ActiveForeColor");
-                ApplyPropColor(obj, name + ".DisabledTextColor");
-                ApplyPropColor(obj, name + ".DisabledBorderColor");
-                ApplyPropColor(obj, name + ".CurrentPositionColor");
-                ApplyPropColor(obj, name + ".DisabledBackColor");
-                ApplyPropColor(obj, name + ".GridLineColor");
-                ApplyPropColor(obj, name + ".HotForeColor");
-                ApplyPropColor(obj, name + ".HotArrowColor");
-                ApplyPropColor(obj, name + ".ActiveArrowColor");
-                ApplyPropColor(obj, name + ".ArrowColor");
+                foreach (var propName in BasicColorProps)
+                {
+                    ApplyPropColor(obj, type, name, propName);
+                }
                 // Set border style from border style key
-                var bstyle = type.GetProperty(nameof(BorderStyle));
+                var bstyle = GetPropertyCached(type, nameof(BorderStyle));
                 if (bstyle != null && bstyle.CanWrite && (GetThemeValue("ThemeManager.ForceBorderStyle") == "True" || (BorderStyle)bstyle.GetValue(obj) != BorderStyle.None))
                 {
                     var style = GetThemeValue(name + ".BorderStyle");
@@ -222,23 +261,23 @@ namespace FlashDevelop.Managers
                     }
                 }
                 // Set flat style from flat style key
-                var fstyle = type.GetProperty(nameof(FlatStyle));
+                var fstyle = GetPropertyCached(type, nameof(FlatStyle));
                 if (fstyle != null && fstyle.CanWrite)
                 {
                     string style = GetThemeValue(name + ".FlatStyle");
                     switch (style)
                     {
                         case nameof(FlatStyle.Flat):
-                            fstyle.SetValue(obj, FlatStyle.Flat, null);
+                            if (!Equals(fstyle.GetValue(obj, null), FlatStyle.Flat)) fstyle.SetValue(obj, FlatStyle.Flat, null);
                             break;
                         case nameof(FlatStyle.Popup):
-                            fstyle.SetValue(obj, FlatStyle.Popup, null);
+                            if (!Equals(fstyle.GetValue(obj, null), FlatStyle.Popup)) fstyle.SetValue(obj, FlatStyle.Popup, null);
                             break;
                         case nameof(FlatStyle.System):
-                            fstyle.SetValue(obj, FlatStyle.System, null);
+                            if (!Equals(fstyle.GetValue(obj, null), FlatStyle.System)) fstyle.SetValue(obj, FlatStyle.System, null);
                             break;
                         case nameof(FlatStyle.Standard):
-                            fstyle.SetValue(obj, FlatStyle.Standard, null);
+                            if (!Equals(fstyle.GetValue(obj, null), FlatStyle.Standard)) fstyle.SetValue(obj, FlatStyle.Standard, null);
                             break;
                     }
                 }
@@ -272,20 +311,11 @@ namespace FlashDevelop.Managers
                         }
                         break;
                     case PropertyGrid control:
-                        ApplyPropColor(control, "PropertyGrid.ViewBackColor");
-                        ApplyPropColor(control, "PropertyGrid.ViewForeColor");
-                        ApplyPropColor(control, "PropertyGrid.ViewBorderColor");
-                        ApplyPropColor(control, "PropertyGrid.HelpBackColor");
-                        ApplyPropColor(control, "PropertyGrid.HelpForeColor");
-                        ApplyPropColor(control, "PropertyGrid.HelpBorderColor");
-                        ApplyPropColor(control, "PropertyGrid.CategoryForeColor");
-                        ApplyPropColor(control, "PropertyGrid.CategorySplitterColor");
-                        ApplyPropColor(control, "PropertyGrid.CommandsBackColor");
-                        ApplyPropColor(control, "PropertyGrid.CommandsActiveLinkColor");
-                        ApplyPropColor(control, "PropertyGrid.CommandsDisabledLinkColor");
-                        ApplyPropColor(control, "PropertyGrid.CommandsForeColor");
-                        ApplyPropColor(control, "PropertyGrid.CommandsLinkColor");
-                        ApplyPropColor(control, "PropertyGrid.LineColor");
+                        var gridType = control.GetType();
+                        foreach (var propName in PropertyGridColorProps)
+                        {
+                            ApplyPropColor(control, gridType, "PropertyGrid", propName);
+                        }
                         break;
                 }
             }
@@ -298,14 +328,14 @@ namespace FlashDevelop.Managers
         /// <summary>
         /// Apply property color if defined and property is available
         /// </summary>
-        static void ApplyPropColor(object obj, string propId)
+        static void ApplyPropColor(object obj, Type type, string typeName, string propName)
         {
-            var color = GetThemeColor(propId);
-            var prop = obj.GetType().GetProperty(propId.Split('.')[1]);
-            if (prop != null && prop.CanWrite && color != Color.Empty)
-            {
-                prop.SetValue(obj, color, null);
-            }
+            var color = GetThemeColor(typeName + "." + propName);
+            if (color.IsEmpty) return;
+            var prop = GetPropertyCached(type, propName);
+            if (prop is null || !prop.CanWrite) return;
+            if (prop.CanRead && Equals(prop.GetValue(obj, null), color)) return;
+            prop.SetValue(obj, color, null);
         }
     }
 }
