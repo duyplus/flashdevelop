@@ -80,15 +80,15 @@ namespace WeifenLuo.WinFormsUI.Docking
         const int _DocumentStripGapTop = 0;
         const int _DocumentStripGapBottom = 0;
         const int _DocumentTabMaxWidth = 200;
-        const int _DocumentButtonGapTop = 2;
-        const int _DocumentButtonGapBottom = 3;
+        const int _DocumentButtonGapTop = 1; // VSCode 1.151: compact buttons
+        const int _DocumentButtonGapBottom = 1;
         const int _DocumentButtonGapBetween = 0;
         const int _DocumentButtonGapRight = 2;
-        const int _DocumentTabGapTop = 2;
+        const int _DocumentTabGapTop = 0; // VSCode-style: tighter top gap
         const int _DocumentTabGapLeft = 0;
-        const int _DocumentTabGapRight = 3;
+        const int _DocumentTabGapRight = 0; // VSCode-style: no gap between tabs
         const int _DocumentIconGapBottom = 2;
-        const int _DocumentIconGapLeft = 8;
+        const int _DocumentIconGapLeft = 6; // VSCode 1.151: tighter icon gap
         const int _DocumentIconGapRight = 0;
         const int _DocumentIconHeight = 16;
         const int _DocumentIconWidth = 16;
@@ -847,7 +847,10 @@ namespace WeifenLuo.WinFormsUI.Docking
             }
 
             g.SetClip(rectTabStrip);
-            g.DrawLine(PenDocumentTabActiveBorder, rectTabStrip.Left, rectTabStrip.Bottom - 1,
+            // VSCode-style: thin accent line at bottom of strip (active tab indicator)
+            Color stripLineColor = PluginCore.PluginBase.MainForm.GetThemeColor("VS2005DockPaneStrip.DocStripBottomColor");
+            if (stripLineColor == Color.Empty) stripLineColor = Color.FromArgb(255, 60, 60, 62);
+            g.DrawLine(new Pen(stripLineColor), rectTabStrip.Left, rectTabStrip.Bottom - 1,
                 rectTabStrip.Right, rectTabStrip.Bottom - 1);
             g.SetClip(DrawHelper.RtlTransform(this, rectTabOnly));
             if (tabActive != null)
@@ -1105,14 +1108,17 @@ namespace WeifenLuo.WinFormsUI.Docking
                 if (tabStyle == "Rect") g.FillRectangle(BrushDocumentActiveBackground, rectTab);
                 else g.FillPath(BrushDocumentActiveBackground, path);
 
-                // Change by Mika: add color strip to tabs
+                // VSCode-style: thin accent strip at bottom of active tab
                 SolidBrush stripBrush = new SolidBrush(stripColor);
                 Rectangle stripRect = rectTab;
+                Color accentColor = DockPanelStripRenderer.GetAccentColor("VS2005DockPaneStrip.DocActiveAccentColor");
                 stripRect.X = stripRect.X + stripRect.Width - 2;
                 stripRect.Height -= 1;
                 stripRect.Width = 2;
                 stripRect.Y += 1;
                 g.FillRectangle(stripBrush, stripRect);
+                // VSCode-style: 1px accent line at top of active tab
+                g.FillRectangle(new SolidBrush(accentColor), rectTab.Left, rectTab.Top, rectTab.Width, 1);
 
                 if (tabStyle == "Rect") g.DrawRectangle(PenDocumentTabActiveBorder, rectTab);
                 else g.DrawPath(PenDocumentTabActiveBorder, path);
@@ -1148,17 +1154,18 @@ namespace WeifenLuo.WinFormsUI.Docking
             }
             else
             {
-                // CHANGE by NICK: emulate VS-style inactive tab gradient
-                Brush tabBrush = new LinearGradientBrush(rectTab, SystemColors.ControlLightLight, SystemColors.ControlLight, LinearGradientMode.Vertical);
-
-                // Choose color
+                // VSCode-style: flat inactive tab background, no gradient
                 Color color = PluginCore.PluginBase.MainForm.GetThemeColor("VS2005DockPaneStrip.DocInactiveBackColor");
+                Brush tabBrush;
                 if (color != Color.Empty)
                 {
                     tabBrush = new SolidBrush(color);
                 }
+                else
+                {
+                    tabBrush = new SolidBrush(Color.FromArgb(255, 44, 44, 46));
+                }
 
-                //g.FillPath(BrushDocumentInactiveBackground, path);
                 if (tabStyle == "Rect") g.FillRectangle(tabBrush, rectTab);
                 else g.FillPath(tabBrush, path);
 

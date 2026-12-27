@@ -68,6 +68,8 @@ namespace FlashDevelop
             base.OnShown(e);
             if (dpiHelper is null && IsHandleCreated)
                 dpiHelper = new DpiRelayoutHelper(this);
+            // Dark title bar to match the dark UI theme (Windows 10 20H1+)
+            FlashDevelop.Helpers.DarkTitleBarHelper.ApplyDarkTitleBar(this);
         }
 
         /// <summary>
@@ -101,6 +103,7 @@ namespace FlashDevelop
         ToolStripProgressBarEx toolStripProgressBar;
         ToolStripButton restartButton;
         ProcessRunner processRunner;
+        bool menuBarAutoHide; // VSCode 1.151: menu hidden until Alt is pressed
 
         /* Dialogs */
         PrintDialog printDialog;
@@ -830,6 +833,13 @@ namespace FlashDevelop
             // toolStripPanel
             //
             ToolStripPanel.Dock = DockStyle.Top;
+            {
+                // Match the panel chrome to the toolbar theme color so the area
+                // around menu/toolbar rows stays consistent (dark or light).
+                var panelBg = ThemeManager.GetThemeColor("ToolStripPanel.BackColor");
+                if (panelBg == Color.Empty) panelBg = ThemeManager.GetThemeColor("ToolStrip.BackColor");
+                if (panelBg != Color.Empty) ToolStripPanel.BackColor = panelBg;
+            }
             if (PlatformHelper.IsRunningOnMono())
             {
                 ToolStripPanel.Controls.Add(MenuStrip);
@@ -848,9 +858,21 @@ namespace FlashDevelop
             EditorMenu.Renderer = new DockPanelStripRenderer(false);
             MenuStrip.Renderer = new DockPanelStripRenderer(false);
             ToolStrip.Renderer = new DockPanelStripRenderer(false);
-            ToolStrip.Padding = new Padding(0, 1, 0, 0);
-            ToolStrip.Size = new Size(500, 26);
+            // VSCode-style flatter toolbar: reduced padding, slightly taller for breathing room
+            ToolStrip.Padding = new Padding(2, 2, 0, 2);
+            ToolStrip.AutoSize = true;
+            ToolStrip.Size = new Size(500, 28);
             ToolStrip.Stretch = true;
+            MenuStrip.AutoSize = true;
+            MenuStrip.Padding = new Padding(2, 1, 0, 1);
+            StatusStrip.AutoSize = true;
+            StatusStrip.Padding = new Padding(4, 2, 4, 2);
+            // VSCode 1.151: menu hidden by default, Alt toggles it (menuBarAutoHide theme key)
+            if (ThemeManager.GetThemeValue("Layout.MenuBarAutoHide") == "True")
+            {
+                menuBarAutoHide = true;
+                MenuStrip.Visible = false;
+            }
             // 
             // openFileDialog
             //
@@ -915,6 +937,7 @@ namespace FlashDevelop
             StatusStrip.Font = PluginBase.Settings.DefaultFont;
             StatusStrip.Renderer = new DockPanelStripRenderer(false);
             StatusStrip.Stretch = true;
+            StatusStrip.SizingGrip = false;
             // 
             // MainForm
             //
@@ -1448,6 +1471,25 @@ namespace FlashDevelop
         /// </summary>
         protected override bool ProcessCmdKey(ref Message msg, Keys keyData)
         {
+            // VSCode 1.151: Alt reveals the hidden menu bar; Escape hides it again.
+            if (menuBarAutoHide)
+            {
+                var menuKey = keyData & Keys.KeyCode;
+                if (menuKey == Keys.Menu)
+                {
+                    if (!MenuStrip.Visible)
+                    {
+                        MenuStrip.Visible = true;
+                        MenuStrip.Focus();
+                        return true;
+                    }
+                }
+                else if (menuKey == Keys.Escape && MenuStrip.Visible)
+                {
+                    MenuStrip.Visible = false;
+                    return true;
+                }
+            }
             /**
             * Notify plugins. Don't notify ControlKey or ShiftKey as it polls a lot
             */

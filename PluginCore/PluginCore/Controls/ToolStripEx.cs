@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Windows.Forms;
 using System.Reflection;
 
@@ -21,6 +21,13 @@ namespace PluginCore.Controls
         /// </summary>
         public ToolStripEx()
         {
+            // VSCode-style flat toolbar appearance
+            this.Renderer = new DockPanelStripRenderer(false);
+            this.Stretch = true;
+            this.AutoSize = true;
+            this.GripStyle = ToolStripGripStyle.Hidden;
+            this.Padding = new Padding(2, 2, 0, 2);
+            //
             this.ItemAdded += this.OnItemAdded;
             ((Form)PluginBase.MainForm).Deactivate += this.OnFormDeactivate;
             ((Form)PluginBase.MainForm).Activated += this.OnFormDeactivate;

@@ -33,6 +33,21 @@ Tất cả các chỉnh sửa và nâng cấp của fork này được ghi lại
   - Xóa duplicate `<Import Project="Sdk.targets" Sdk="Microsoft.NET.Sdk" />` trong các SDK-style projects
   - Projects affected: FlashDevelop, AppMan, AppManSA, ASDocGen, DiffUI, FDBuild, IconComposer, IconResources
   - Build output sạch hơn: từ nhiều warnings xuống 0 warnings
+- **VSCode Dark+ theme** (`External/Themes/FullThemes/VSCodeDarkTheme/`):
+  - Theme dark mode giống VSCode Default Dark+ với bảng màu chuẩn
+  - Background: `#1E1E1E` (chính), `#252526` (sidebar), `#2D2D30` (panels)
+  - Text: `#D4D4D4` (chính), accent `#007ACC` (tabs, links)
+  - Borders: `#3E3E40`, selection `#264F78`
+  - Custom scrollbars, dock panels, menus all styled
+  - Không sửa code — chỉ tạo file `.fdi` qua theme system có sẵn
+  - **Set as default**: CURRENT file trỏ đến VSCodeDark.fdi → app khởi động với theme mới ngay
+- **VSCodeDark2026 theme (mặc định mới)** (`External/Themes/FullThemes/VSCodeDark2026Theme/`):
+  - Design system theo VSCode 2026 Theme Refresh — layered hierarchy (Workbench/Tools/Actions)
+  - Background deep navy `#0F172A`, panels `#1B2336`, menus `#1E293B`
+  - Accent xanh lá `#22C55E` cho actions, borders `#475569`
+  - Syntax: keywords `#60A5FA`, strings `#34D399`, numbers `#4ADE80`, classes `#22C55E`
+  - Explicit `AccentColor=#22C55E` key → renderer picks up green accent automatically
+  - Dark title bar, MenuStrip dark, editor dark by default
 - **Hết freeze 10s khi đóng dialog Batch Format giữa chừng** (`External/Plugins/CodeFormatterBatch/`):
   chuyển toàn bộ pipeline sang async/await (`RunBatchAsync`, `ProcessOpenDocumentAsync`,
   `ProcessFileAsync`, `FormatSourceAsync`, `SafeUiInvokeAsync` dùng `TaskCompletionSource`);

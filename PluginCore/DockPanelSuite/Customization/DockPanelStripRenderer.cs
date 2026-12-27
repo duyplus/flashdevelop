@@ -16,6 +16,13 @@ namespace System.Windows.Forms
         public static readonly Color ColorSelectedBG_Border = Color.FromArgb(255, 125, 162, 206);
         public static readonly Color ColorCheckBG = Color.FromArgb(255, 206, 237, 250);
 
+        // VSCode-style flat hover/selected colors (dark theme default)
+        public static readonly Color ColorFlatHoverBG = Color.FromArgb(255, 60, 60, 62);
+        public static readonly Color ColorFlatSelectedBG = Color.FromArgb(255, 60, 60, 62);
+        public static readonly Color ColorFlatActiveBG = Color.FromArgb(255, 40, 40, 42);
+        public static readonly Color ColorFlatSeparator = Color.FromArgb(255, 60, 60, 62);
+        public static readonly Color ColorFlatBorder = Color.FromArgb(255, 50, 50, 52);
+
         /// <summary>
         /// 
         /// </summary>
@@ -49,6 +56,36 @@ namespace System.Windows.Forms
         private readonly bool drawBottomBorder;
         private readonly ProfessionalColorTable colorTable;
         private static ToolStripRenderer renderer;
+
+        /// <summary>
+        /// Default accent used for active/selected indicators (left stripes, top lines)
+        /// when the theme does not define its own accent color.
+        /// </summary>
+        public static readonly Color DefaultAccentColor = Color.FromArgb(255, 0, 122, 204);
+
+        /// <summary>
+        /// Resolves the theme accent color with a fallback chain:
+        /// specific key first, then generic accent keys the themes already define
+        /// (AccentColor, StatusStrip.BackColor, TabStripColor), then the default blue.
+        /// </summary>
+        public static Color GetAccentColor(string specificKey = null)
+        {
+            try
+            {
+                if (specificKey != null)
+                {
+                    var specific = PluginBase.MainForm.GetThemeColor(specificKey);
+                    if (specific != Color.Empty) return specific;
+                }
+                foreach (var key in new[] { "AccentColor", "ToolStripItem.ActiveAccentColor", "StatusStrip.BackColor", "VS2005DockPaneStrip.TabStripColor" })
+                {
+                    var color = PluginBase.MainForm.GetThemeColor(key);
+                    if (color != Color.Empty) return color;
+                }
+            }
+            catch { /* theme not ready */ }
+            return DefaultAccentColor;
+        }
 
         public DockPanelStripRenderer() : this(true) {}
         public DockPanelStripRenderer(bool drawBottomBorder) : this(drawBottomBorder, true) {}
@@ -147,18 +184,46 @@ namespace System.Windows.Forms
                     return;
                 }
             }
-            ToolStripRenderEventArgs ea = new ToolStripRenderEventArgs(e.Graphics, e.ToolStrip, new Rectangle(-10, -3, e.AffectedBounds.Width + 20, e.AffectedBounds.Height + 6), e.BackColor);
-            renderer.DrawToolStripBackground(ea);
+            // VSCode-style: flat background, no gradient.
+            // Prefer per-strip theme keys (MenuStrip.BackColor, ToolStrip.BackColor),
+            // then the control's own BackColor (set by ThemeManager.WalkControls).
+            // VSCode-style: flat background, no gradient.
+            // MenuStrip and ToolStrip use the same dark chrome as VSCode's title area
+            // (one shade lighter than the editor) so the menu bar never stays light.
+            Color flatBg;
+            if (e.ToolStrip is MenuStrip)
+            {
+                flatBg = GetThemeColor("MenuStrip.BackColor");
+                if (flatBg == Color.Empty) flatBg = GetThemeColor("ToolStrip.BackColor");
+            }
+            else flatBg = GetThemeColor("ToolStrip.BackColor");
+            if (flatBg == Color.Empty && e.ToolStrip.BackColor != Color.Empty)
+            {
+                // Only trust the control BackColor if it isn't the default system color
+                flatBg = e.ToolStrip.BackColor != SystemColors.Control && e.ToolStrip.BackColor != SystemColors.ControlLight
+                    ? e.ToolStrip.BackColor
+                    : Color.Empty;
+            }
+            if (flatBg != Color.Empty)
+            {
+                e.Graphics.FillRectangle(new SolidBrush(flatBg), e.AffectedBounds);
+            }
+            else
+            {
+                ToolStripRenderEventArgs ea = new ToolStripRenderEventArgs(e.Graphics, e.ToolStrip, new Rectangle(-10, -3, e.AffectedBounds.Width + 20, e.AffectedBounds.Height + 6), e.BackColor);
+                renderer.DrawToolStripBackground(ea);
+            }
         }
 
         protected override void OnRenderToolStripBorder(ToolStripRenderEventArgs e)
         {
             if (e.ToolStrip is StatusStrip)
             {
-                Color back = GetThemeColor("ToolStrip.3dDarkColor");
-                e.Graphics.DrawLine(back == Color.Empty ? SystemPens.ControlDark : new Pen(back), 0, 0, e.ToolStrip.Width, 0);
-                Color fore = GetThemeColor("ToolStrip.3dLightColor");
-                e.Graphics.DrawLine(fore == Color.Empty ? SystemPens.ButtonHighlight : new Pen(fore), 1, 1, e.ToolStrip.Width, 1);
+                // VSCode-style: thin single separator line at top of status bar
+                Color borderTop = GetThemeColor("StatusStrip.BorderColor");
+                if (borderTop == Color.Empty) borderTop = GetThemeColor("ToolStrip.BorderColor");
+                if (borderTop == Color.Empty) borderTop = DockDrawHelper.ColorFlatBorder;
+                e.Graphics.DrawLine(new Pen(borderTop), 0, 0, e.ToolStrip.Width, 0);
             }
             else if (e.ToolStrip is ToolStripDropDownMenu)
             {
@@ -176,9 +241,11 @@ namespace System.Windows.Forms
             }
             else if (this.drawBottomBorder)
             {
+                // VSCode-style: subtle bottom border for toolbar/menu
                 Rectangle r = e.AffectedBounds;
-                Color back = GetThemeColor("ToolStrip.BorderColor");
-                e.Graphics.DrawLine(back == Color.Empty ? SystemPens.ControlDark : new Pen(back), r.Left, r.Bottom - 1, r.Right, r.Bottom - 1);
+                Color borderBottom = GetThemeColor("ToolStrip.BorderColor");
+                if (borderBottom == Color.Empty) borderBottom = DockDrawHelper.ColorFlatBorder;
+                e.Graphics.DrawLine(new Pen(borderBottom), r.Left, r.Bottom - 1, r.Right, r.Bottom - 1);
             }
         }
 
@@ -196,17 +263,21 @@ namespace System.Windows.Forms
             }
             else if (e.Item is ToolStripSeparator && e.Vertical)
             {
-                Color light = GetThemeColor("ToolStrip.3dLightColor");
+                // VSCode-style: thin single line separator
                 Color dark = GetThemeColor("ToolStrip.3dDarkColor");
-                if (dark != Color.Empty && light != Color.Empty)
+                Color light = GetThemeColor("ToolStrip.3dLightColor");
+                Color sepColor = GetThemeColor("ToolStripSeparator.ForeColor");
+                if (sepColor != Color.Empty)
+                {
+                    int middle = e.Item.ContentRectangle.Left + e.Item.ContentRectangle.Width / 2;
+                    e.Graphics.DrawLine(new Pen(sepColor), middle, e.Item.ContentRectangle.Top + 4, middle, e.Item.ContentRectangle.Bottom - 4);
+                }
+                else if (dark != Color.Empty && light != Color.Empty)
                 {
                     Pen pen = new Pen(dark);
                     int middle = e.Item.ContentRectangle.Left + e.Item.ContentRectangle.Width / 2;
-                    e.Graphics.DrawLine(pen, middle - 1, e.Item.ContentRectangle.Top + 2, middle - 1, e.Item.ContentRectangle.Bottom - 4);
+                    e.Graphics.DrawLine(pen, middle, e.Item.ContentRectangle.Top + 4, middle, e.Item.ContentRectangle.Bottom - 4);
                     pen.Dispose();
-                    Pen pen2 = new Pen(light);
-                    e.Graphics.DrawLine(pen2, middle, e.Item.ContentRectangle.Top + 2, middle, e.Item.ContentRectangle.Bottom - 4);
-                    pen2.Dispose();
                 }
                 else renderer.DrawSeparator(e);
             }
@@ -287,23 +358,17 @@ namespace System.Windows.Forms
                 {
                     if (!e.Item.IsOnDropDown && e.Item.Selected)
                     {
+                        // VSCode-style flat hover: no gradient, no rounded rect
                         Rectangle rect = new Rectangle(0, 0, e.Item.Width, e.Item.Height);
-                        Rectangle rect2 = new Rectangle(1, 1, e.Item.Width - 2, e.Item.Height - 2);
-                        LinearGradientBrush b = new LinearGradientBrush(rect, back == Color.Empty ? DockDrawHelper.ColorSelectedBG_White : back, back == Color.Empty ? DockDrawHelper.ColorSelectedBG_Blue : back, LinearGradientMode.Vertical);
-                        e.Graphics.FillRectangle(b, rect);
-                        Rectangle rect3 = new Rectangle(rect2.Left - 1, rect2.Top - 1, rect2.Width + 1, rect2.Height + 1);
-                        Rectangle rect4 = new Rectangle(rect3.Left + 1, rect3.Top + 1, rect3.Width - 2, rect3.Height - 2);
-                        e.Graphics.DrawRectangle(new Pen(border == Color.Empty ? DockDrawHelper.ColorSelectedBG_Border : border), rect3);
-                        e.Graphics.DrawRectangle(new Pen(back == Color.Empty ? DockDrawHelper.ColorSelectedBG_White : back), rect4);
+                        Color hover = back == Color.Empty ? DockDrawHelper.ColorFlatHoverBG : back;
+                        e.Graphics.FillRectangle(new SolidBrush(hover), rect);
+                        if (text != Color.Empty) e.Item.ForeColor = text;
                     }
                     else if (e.Item.IsOnDropDown && e.Item.Selected)
                     {
                         Rectangle rect = new Rectangle(3, 1, e.Item.Width - 4, e.Item.Height - 2);
-                        Rectangle rect2 = new Rectangle(4, 2, e.Item.Width - 6, e.Item.Height - 4);
-                        LinearGradientBrush b = new LinearGradientBrush(rect, back == Color.Empty ? DockDrawHelper.ColorSelectedBG_White : back, back == Color.Empty ? DockDrawHelper.ColorSelectedBG_Blue : back, LinearGradientMode.Vertical);
-                        e.Graphics.FillRectangle(b, rect);
-                        DockDrawHelper.DrawRoundedRectangle(e.Graphics, rect.Left - 1, rect.Top - 1, rect.Width, rect.Height + 1, 3, border == Color.Empty ? DockDrawHelper.ColorSelectedBG_Border : border);
-                        DockDrawHelper.DrawRoundedRectangle(e.Graphics, rect2.Left - 1, rect2.Top - 1, rect2.Width, rect2.Height + 1, 3, back == Color.Empty ? DockDrawHelper.ColorSelectedBG_White : back);
+                        Color hover = back == Color.Empty ? DockDrawHelper.ColorFlatHoverBG : back;
+                        e.Graphics.FillRectangle(new SolidBrush(hover), rect);
                         e.Item.ForeColor = text;
                     }
                     if (((ToolStripMenuItem)e.Item).DropDown.Visible && !e.Item.IsOnDropDown)
@@ -338,22 +403,38 @@ namespace System.Windows.Forms
                 }
                 if (e.Item.Selected || ((ToolStripButton)e.Item).Checked || (isOver && e.Item.Enabled))
                 {
+                    // VSCode-style flat hover: no gradient, no rounded rect
                     Rectangle rect = new Rectangle(0, 0, e.Item.Width, e.Item.Height);
-                    Rectangle rect2 = new Rectangle(1, 1, e.Item.Width - 2, e.Item.Height - 2);
-                    LinearGradientBrush b = new LinearGradientBrush(rect, back == Color.Empty ? DockDrawHelper.ColorSelectedBG_White : back, back == Color.Empty ? DockDrawHelper.ColorSelectedBG_Blue : back, LinearGradientMode.Vertical);
-                    e.Graphics.FillRectangle(b, rect);
-                    Rectangle rect3 = new Rectangle(rect2.Left - 1, rect2.Top - 1, rect2.Width + 1, rect2.Height + 1);
-                    Rectangle rect4 = new Rectangle(rect3.Left + 1, rect3.Top + 1, rect3.Width - 2, rect3.Height - 2);
-                    e.Graphics.DrawRectangle(new Pen(border == Color.Empty ? DockDrawHelper.ColorSelectedBG_Border : border), rect3);
-                    e.Graphics.DrawRectangle(new Pen(back == Color.Empty ? DockDrawHelper.ColorSelectedBG_White : back), rect4);
+                    Color hover = back;
+                    if (hover == Color.Empty)
+                    {
+                        // Prefer theme hover colors so toolbars match the 2026 design system
+                        hover = GetThemeColor("ToolStripItem.HoverBackColor");
+                        if (hover == Color.Empty) hover = GetThemeColor("Button.HoverBackColor");
+                        if (hover == Color.Empty) hover = DockDrawHelper.ColorFlatHoverBG;
+                    }
+                    e.Graphics.FillRectangle(new SolidBrush(hover), rect);
+                    // subtle left accent for active/checked toolbar buttons
+                    if (((ToolStripButton)e.Item).Checked)
+                    {
+                        Color accent = GetAccentColor("ToolStripItem.ActiveAccentColor");
+                        e.Graphics.FillRectangle(new SolidBrush(accent), 0, 0, 2, e.Item.Height);
+                    }
                 }
                 if (e.Item.Pressed)
                 {
                     Rectangle rect = new Rectangle(1, 1, e.Item.Width - 2, e.Item.Height - 2);
-                    LinearGradientBrush b = new LinearGradientBrush(rect, back == Color.Empty ? DockDrawHelper.ColorSelectedBG_White : back, back == Color.Empty ? DockDrawHelper.ColorSelectedBG_Blue : back, LinearGradientMode.Vertical);
-                    e.Graphics.FillRectangle(b, rect);
+                    Color pressed = back;
+                    if (pressed == Color.Empty)
+                    {
+                        pressed = GetThemeColor("ToolStripItem.PressedBackColor");
+                        if (pressed == Color.Empty) pressed = GetThemeColor("Button.PressedBackColor");
+                        if (pressed == Color.Empty) pressed = DockDrawHelper.ColorFlatActiveBG;
+                    }
+                    e.Graphics.FillRectangle(new SolidBrush(pressed), rect);
+                    Color accent = GetAccentColor("ToolStripItem.ActiveAccentColor");
                     Rectangle rect2 = new Rectangle(rect.Left - 1, rect.Top - 1, rect.Width + 1, rect.Height + 1);
-                    e.Graphics.DrawRectangle(new Pen(active == Color.Empty ? DockDrawHelper.ColorSelectedBG_Border : active), rect2);
+                    e.Graphics.DrawRectangle(new Pen(accent), rect2);
                 }
             }
             else renderer.DrawButtonBackground(e);
@@ -367,13 +448,12 @@ namespace System.Windows.Forms
                 Color border = GetThemeColor("ToolStripItem.BorderColor");
                 if (e.Item.Selected)
                 {
+                    // VSCode-style flat hover
                     Rectangle rectBack = new Rectangle(1, 1, e.Item.Width - 2, e.Item.Height - 2);
-                    LinearGradientBrush backBrush = new LinearGradientBrush(rectBack, back == Color.Empty ? DockDrawHelper.ColorSelectedBG_White : back, back == Color.Empty ? DockDrawHelper.ColorSelectedBG_Blue : back, LinearGradientMode.Vertical);
-                    e.Graphics.FillRectangle(backBrush, rectBack);
-                    Rectangle rect2 = new Rectangle(rectBack.Left - 1, rectBack.Top - 1, rectBack.Width + 1, rectBack.Height + 1);
-                    Rectangle rect3 = new Rectangle(rect2.Left + 1, rect2.Top + 1, rect2.Width - 2, rect2.Height - 2);
-                    e.Graphics.DrawRectangle(new Pen(border == Color.Empty ? DockDrawHelper.ColorSelectedBG_Border : border), rect2);
-                    e.Graphics.DrawRectangle(new Pen(back == Color.Empty ? DockDrawHelper.ColorSelectedBG_White : back), rect3);
+                    Color hover = back == Color.Empty ? DockDrawHelper.ColorFlatHoverBG : back;
+                    e.Graphics.FillRectangle(new SolidBrush(hover), rectBack);
+                    Color accent = GetAccentColor("ToolStripItem.ActiveAccentColor");
+                    e.Graphics.FillRectangle(new SolidBrush(accent), 0, 0, 2, e.Item.Height);
                 }
                 if (e.Item.Pressed)
                 {
@@ -396,10 +476,20 @@ namespace System.Windows.Forms
             {
                 Color back2 = GetThemeColor("ToolStripMenu.MarginBackColor");
                 Color border = GetThemeColor("ToolStripMenu.MarginBorderColor");
-                Rectangle rect = new Rectangle(e.AffectedBounds.Width, 0, 1, e.AffectedBounds.Height);
-                Rectangle rect2 = new Rectangle(0, 0, e.AffectedBounds.Width, e.AffectedBounds.Height);
-                e.Graphics.FillRectangle(new LinearGradientBrush(rect2, back2 == Color.Empty ? this.colorTable.ImageMarginGradientBegin : back2, back2 == Color.Empty ? this.colorTable.ImageMarginGradientEnd : back2, 0.2f), rect2);
-                e.Graphics.FillRectangle(new SolidBrush(border == Color.Empty ? SystemColors.ControlLight : border), rect);
+                if (back2 != Color.Empty || border != Color.Empty)
+                {
+                    Rectangle rect2 = new Rectangle(0, 0, e.AffectedBounds.Width, e.AffectedBounds.Height);
+                    Color marginBg = back2 != Color.Empty ? back2 : this.colorTable.ImageMarginGradientBegin;
+                    e.Graphics.FillRectangle(new SolidBrush(marginBg), rect2);
+                    Rectangle rect = new Rectangle(e.AffectedBounds.Width, 0, 1, e.AffectedBounds.Height);
+                    Color marginBorder = border != Color.Empty ? border : DockDrawHelper.ColorFlatSeparator;
+                    e.Graphics.FillRectangle(new SolidBrush(marginBorder), rect);
+                }
+                else
+                {
+                    // VSCode-style: no image margin gradient, just pass through
+                    renderer.DrawImageMargin(e);
+                }
             }
             else renderer.DrawImageMargin(e);
         }

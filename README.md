@@ -61,7 +61,7 @@ msbuild FlashDevelop.sln /p:Configuration=Debug /p:Platform="Any CPU" /t:Rebuild
 & "C:\Program Files (x86)\NSIS\makensis.exe" FlashDevelop\Installer\Installer.nsi
 
 # 4. Tạo zip portable
-& "C:\Program Files\7-Zip\7z.exe" a -tzip FlashDevelop\Installer\Binary\FlashDevelop.zip .\FlashDevelop\Bin\Debug\* -xr!.empty
+& "C:\Program Files\7-Zip\7z.exe" a -tzip FlashDevelop\Installer\Binary\FlashDevelop.zip .\FlashDevelop\Bin\Debug\* "-xr!.empty"
 ```
 
 **Sản phẩm:**

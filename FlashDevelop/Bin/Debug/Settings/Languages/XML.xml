@@ -46,126 +46,90 @@
 				<keyword key="5" class="sgml-and-dtd-keywords" />
 			</use-keywords>
 			<!-- COLORING_START -->
-			<editor-style caret-fore="0x000000" caretline-back="0xececec" selection-fore="0xffffff" selection-back="0x3399ff" colorize-marker-back="true" margin-fore="0xffffff" margin-back="0xffffff" marker-back="0xbcbcbc" />
+			<editor-style caret-fore="0xBBBEBF" caretline-back="0x242526" selection-fore="0xbfbfbf" selection-back="0x276782" colorize-marker-back="false" margin-fore="0x858889" margin-back="0x121314" marker-back="0x191A1B" />
 			<use-styles>
-				<style name="default" fore="0x000000" back="0xffffff" size="9" font="Consolas,Courier New,monospace" />
-				<style name="tag" fore="0x000099" />
-				<style name="tagunknown" fore="0xff0000" />
-				<style name="attribute" fore="0x000099" />
-				<style name="attributeunknown" fore="0x000099" />
-				<style name="number" fore="0x000099" />
-				<style name="doublestring" fore="0x009900" />
-				<style name="singlestring" fore="0x009900" />
-				<style name="other" fore="0x000099" />
-				<style name="comment" fore="0x808080" />
-				<style name="entity" fore="0x000099" />
-				<style name="tagend" fore="0x000099" />
-				<style name="xmlstart" fore="0x000099" />
-				<style name="xmlend" fore="0x000099" />
-				<style name="script" fore="0x000080" bold="true" />
-				<style name="asp" fore="0xffff00" />
-				<style name="aspat" fore="0xffdf00" />
-				<style name="cdata" fore="0x800000" />
-				<style name="question" fore="0xff0000" bold="true" />
-				<style name="value" fore="0x800080" />
-				<style name="xccomment" fore="0x808080" />
-				<style name="sgml_default" fore="0x000080" />
-				<style name="sgml_command" fore="0x000080" bold="true" />
-				<style name="sgml_1st_param" fore="0x006600" />
-				<style name="sgml_doublestring" fore="0x800000" />
-				<style name="sgml_simplestring" fore="0x993300" />
-				<style name="sgml_error" fore="0xff0000" />
-				<style name="sgml_special" fore="0x3366ff" />
-				<style name="sgml_entity" fore="0x333333" />
-				<style name="sgml_comment" fore="0x808080" />
-				<style name="sgml_1st_param_comment" fore="0x808080" />
-				<style name="sgml_block_default" fore="0x000066" />
+				<style name="default" fore="0xBBBEBF" back="0x121314" size="9" font="Consolas,Courier New,monospace" />
+				<style name="tag" fore="0x7ee787" />
+				<style name="tagunknown" fore="0xffa198" />
+				<style name="attribute" fore="0xc9d1d9" />
+				<style name="attributeunknown" fore="0xffa198" />
+				<style name="number" fore="0x79c0ff" />
+				<style name="doublestring" fore="0xa5d6ff" />
+				<style name="singlestring" fore="0xa5d6ff" />
+				<style name="other" fore="0xc9d1d9" />
+				<style name="comment" fore="0x8b949e" />
+				<style name="entity" fore="0x79c0ff" />
+				<style name="tagend" fore="0x7ee787" />
+				<style name="xmlstart" fore="0x8b949e" />
+				<style name="xmlend" fore="0x8b949e" />
+				<style name="script" fore="0xff7b72" />
+				<style name="asp" fore="0xff7b72" />
+				<style name="aspat" fore="0xff7b72" />
+				<style name="cdata" fore="0x8b949e" />
+				<style name="question" fore="0xff7b72" />
+				<style name="value" fore="0xa5d6ff" />
+				<style name="xccomment" fore="0x8b949e" />
+				<style name="sgml_default" fore="0xc9d1d9" />
+				<style name="sgml_command" fore="0xff7b72" />
+				<style name="sgml_1st_param" fore="0xc9d1d9" />
+				<style name="sgml_doublestring" fore="0xa5d6ff" />
+				<style name="sgml_simplestring" fore="0xa5d6ff" />
+				<style name="sgml_error" fore="0xf48771" />
+				<style name="sgml_special" fore="0x79c0ff" />
+				<style name="sgml_entity" fore="0x79c0ff" />
+				<style name="sgml_comment" fore="0x8b949e" />
+				<style name="sgml_1st_param_comment" fore="0x8b949e" />
+				<style name="sgml_block_default" fore="0xc9d1d9" />
 				<style name="j_start" />
-				<style name="j_default" />
-				<style name="j_comment" fore="0x808080" />
-				<style name="j_commentline" fore="0x808080" />
-				<style name="j_commentdoc" fore="0x808080" />
-				<style name="j_number" fore="0x009900" />
-				<style name="j_word" />
-				<style name="j_keyword" fore="0x000099" bold="true" />
-				<style name="j_doublestring" fore="0x0000ff" />
-				<style name="j_singlestring" fore="0x0000ff" />
-				<style name="j_symbols" bold="true" />
+				<style name="j_default" fore="0xBBBEBF" />
+				<style name="j_comment" fore="0x8b949e" />
+				<style name="j_commentline" fore="0x8b949e" />
+				<style name="j_commentdoc" fore="0x8b949e" />
+				<style name="j_number" fore="0x79c0ff" />
+				<style name="j_word" fore="0xff7b72" />
+				<style name="j_keyword" fore="0xff7b72" />
+				<style name="j_doublestring" fore="0xa5d6ff" />
+				<style name="j_singlestring" fore="0xa5d6ff" />
+				<style name="j_symbols" />
 				<style name="j_stringeol" />
-				<style name="j_regex"  />
-				<style name="ja_start" />
-				<style name="ja_default" />
-				<style name="ja_comment" />
-				<style name="ja_commentline" />
-				<style name="ja_commentdoc" />
-				<style name="ja_number" />
-				<style name="ja_word" />
-				<style name="ja_keyword" />
-				<style name="ja_doublestring" />
-				<style name="ja_singlestring" />
-				<style name="ja_symbols" />
-				<style name="ja_stringeol" />
-				<style name="ja_regex" />
+				<style name="j_regex" fore="0xa5d6ff" />
 				<style name="b_start" />
-				<style name="b_default" />
-				<style name="b_commentline" />
-				<style name="b_number" />
-				<style name="b_word" />
-				<style name="b_string" />
-				<style name="b_identifier" />
+				<style name="b_default" fore="0xBBBEBF" />
+				<style name="b_commentline" fore="0x8b949e" />
+				<style name="b_number" fore="0x79c0ff" />
+				<style name="b_word" fore="0xff7b72" />
+				<style name="b_string" fore="0xa5d6ff" />
+				<style name="b_identifier" fore="0xffa657" />
 				<style name="b_stringeol" />
-				<style name="ba_start" />
-				<style name="ba_default" />
-				<style name="ba_commentline" />
-				<style name="ba_number"  />
-				<style name="ba_word" />
-				<style name="ba_string" />
-				<style name="ba_identifier" />
-				<style name="ba_stringeol" />
 				<style name="p_start" />
-				<style name="p_default" />
-				<style name="p_commentline" />
-				<style name="p_number" />
-				<style name="p_string" />
-				<style name="p_character" />
-				<style name="p_word" />
-				<style name="p_triple" />
-				<style name="p_tripledouble" />
-				<style name="p_classname" />
-				<style name="p_defname" />
-				<style name="p_operator" />
-				<style name="p_identifier" />
-				<style name="php_complex_variable" />
-				<style name="pa_start" />
-				<style name="pa_default" />
-				<style name="pa_commentline" />
-				<style name="pa_number" />
-				<style name="pa_string" />
-				<style name="pa_character" />
-				<style name="pa_word" />
-				<style name="pa_triple" />
-				<style name="pa_tripledouble" />
-				<style name="pa_classname" />
-				<style name="pa_defname" />
-				<style name="pa_operator" />
-				<style name="pa_identifier" />
-				<style name="php_default" />
-				<style name="php_hstring" fore="0xff0000" />
-				<style name="php_simplestring" fore="0xff0000" />
-				<style name="php_word" fore="0x0000ff" />
-				<style name="php_number" fore="0xff0000" />
-				<style name="php_variable" />
-				<style name="php_comment" fore="0x808080" />
-				<style name="php_commentline" fore="0x808080" />
-				<style name="php_hstring_variable" />
-				<style name="php_operator" fore="0x000099" />
-				<style name="gdefault" fore="0xefece9" />
-				<style name="linenumber" fore="0x666666" />
-				<style name="bracelight" fore="0x0000cc" back="0xcdcdff" bold="true" />
-				<style name="bracebad" bold="true" />
-				<style name="controlchar" fore="0xffffff" />
-				<style name="indentguide" fore="0xc0c0c0" />
-				<style name="lastpredefined" fore="0x666666" />
+				<style name="p_default" fore="0xBBBEBF" />
+				<style name="p_commentline" fore="0x8b949e" />
+				<style name="p_number" fore="0x79c0ff" />
+				<style name="p_string" fore="0xa5d6ff" />
+				<style name="p_character" fore="0xa5d6ff" />
+				<style name="p_word" fore="0xff7b72" />
+				<style name="p_triple" fore="0xa5d6ff" />
+				<style name="p_tripledouble" fore="0xa5d6ff" />
+				<style name="p_classname" fore="0x79c0ff" />
+				<style name="p_defname" fore="0xd2a8ff" />
+				<style name="p_operator" fore="0xc9d1d9" />
+				<style name="p_identifier" fore="0xffa657" />
+				<style name="php_default" fore="0xBBBEBF" />
+				<style name="php_hstring" fore="0xa5d6ff" />
+				<style name="php_simplestring" fore="0xa5d6ff" />
+				<style name="php_word" fore="0xff7b72" />
+				<style name="php_number" fore="0x79c0ff" />
+				<style name="php_comment" fore="0x8b949e" />
+				<style name="php_commentline" fore="0x8b949e" />
+				<style name="php_hstring_variable" fore="0xffa657" />
+				<style name="php_operator" fore="0xc9d1d9" />
+				<style name="gdefault" fore="0x737373" />
+				<style name="linenumber" fore="0x858889" />
+				<style name="bracelight" fore="0xBBBEBF" />
+				<style name="bracebad" fore="0xFFA198" back="0xF44747" />
+				<style name="controlchar" fore="0xFF7B72" />
+				<style name="indentguide" fore="0x838485" />
+				<style name="lastpredefined" fore="0x8C8C8C" />
 			</use-styles>
 			<!-- COLORING_END -->
 		</language>
