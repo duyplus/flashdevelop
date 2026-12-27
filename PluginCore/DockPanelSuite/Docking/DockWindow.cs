@@ -101,18 +101,35 @@ namespace WeifenLuo.WinFormsUI.Docking
             }
         }
 
-        // NICK: Prevents flicker!
-        protected override void OnPaintBackground(PaintEventArgs e) { }
+        static Color ResolveShellBackColor()
+        {
+            var mainForm = PluginCore.PluginBase.MainForm;
+            if (mainForm != null)
+            {
+                Color color = mainForm.GetThemeColor("Shell.FrameBackColor");
+                if (color != Color.Empty) return color;
+                color = mainForm.GetThemeColor("DockPanel.BackColor");
+                if (color != Color.Empty) return color;
+            }
+            return SystemColors.Control;
+        }
+
+        protected override void OnPaintBackground(PaintEventArgs e)
+        {
+            // Paint the Fluent gutter between cards instead of leaving the default grey surface.
+            using var shellBrush = new SolidBrush(ResolveShellBackColor());
+            e.Graphics.FillRectangle(shellBrush, e.ClipRectangle);
+        }
 
         protected override void OnPaint(PaintEventArgs e)
         {
             // if DockWindow is document, draw the border
             if (DockState == DockState.Document) 
             {
-                Pen borderPen;
                 Color color = PluginCore.PluginBase.MainForm.GetThemeColor("DockWindow.BorderColor");
-                if (color != Color.Empty) borderPen = new Pen(color);
-                else borderPen = SystemPens.ControlDark;
+                if (color == Color.Empty) color = PluginCore.PluginBase.MainForm.GetThemeColor("Border.SubtleColor");
+                if (color == Color.Empty) color = SystemColors.ControlDark;
+                using var borderPen = new Pen(color);
                 e.Graphics.DrawRectangle(borderPen, ClientRectangle.X, ClientRectangle.Y, ClientRectangle.Width - 1, ClientRectangle.Height - 1);
             }
             base.OnPaint(e);

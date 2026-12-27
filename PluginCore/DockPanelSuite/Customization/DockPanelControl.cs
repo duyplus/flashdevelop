@@ -16,15 +16,25 @@ namespace System.Windows.Forms
 
     public class DockPanelControl : UserControl
     {
-        readonly Pen borderPen;
         DockBorders borders;
         public bool AutoKeyHandling = false;
 
         public DockPanelControl()
         {
             Borders = DockBorders.Left | DockBorders.Right;
-            var color = PluginBase.MainForm.GetThemeColor("DockPanelControl.BorderColor");
-            borderPen = color != Color.Empty ? new Pen(color) : SystemPens.ControlDark;
+        }
+
+        static Color ResolveBorderColor()
+        {
+            var mainForm = PluginBase.MainForm;
+            if (mainForm != null)
+            {
+                var color = mainForm.GetThemeColor("DockPanelControl.BorderColor");
+                if (color != Color.Empty) return color;
+                color = mainForm.GetThemeColor("Border.SubtleColor");
+                if (color != Color.Empty) return color;
+            }
+            return SystemColors.ControlDark;
         }
 
         DockBorders Borders
@@ -57,6 +67,7 @@ namespace System.Windows.Forms
         {
             base.OnPaint(e);
             CheckDockPosition();
+            using var borderPen = new Pen(ResolveBorderColor());
             if ((borders & DockBorders.Left) > 0)
             {
                 e.Graphics.DrawLine(borderPen, e.ClipRectangle.Left, e.ClipRectangle.Top, e.ClipRectangle.Left, e.ClipRectangle.Bottom + 1);

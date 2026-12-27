@@ -1,44 +1,13 @@
 using System;
 using System.Drawing;
-using System.Drawing.Drawing2D;
 using System.Windows.Forms;
 using System.ComponentModel;
-using PluginCore.DockPanelSuite;
 using PluginCore.Helpers;
 
 namespace WeifenLuo.WinFormsUI.Docking
 {
     internal class VSCodeDockPaneCaption : DockPaneCaptionBase
     {
-        sealed class InertButton : InertButtonBase
-        {
-            readonly Bitmap m_image;
-            readonly Bitmap m_imageAutoHide;
-
-            public InertButton(VSCodeDockPaneCaption dockPaneCaption, Bitmap image, Bitmap imageAutoHide)
-            {
-                DockPaneCaption = dockPaneCaption;
-                m_image = image;
-                m_imageAutoHide = imageAutoHide;
-                RefreshChanges();
-            }
-
-            VSCodeDockPaneCaption DockPaneCaption { get; }
-
-            public bool IsAutoHide => DockPaneCaption.DockPane.IsAutoHide;
-
-            public override Bitmap Image => IsAutoHide ? m_imageAutoHide : m_image;
-
-            protected override void OnRefreshChanges()
-            {
-                if (DockPaneCaption.ImageColor != ForeColor)
-                {
-                    ForeColor = DockPaneCaption.ImageColor;
-                    Invalidate();
-                }
-            }
-        }
-
         readonly ToolTip m_toolTip;
 
         public VSCodeDockPaneCaption(DockPane pane) : base(pane)
@@ -49,52 +18,19 @@ namespace WeifenLuo.WinFormsUI.Docking
             Components = new Container();
             m_toolTip = new ToolTip(Components);
 
-            // Adjust size based on scale
-            double scale = ScaleHelper.GetScale();
-            if (scale >= 2) // 200%
-            {
-                TextGapTop = 3;
-                TextGapBottom = 6;
-                ButtonGapBottom = 4;
-            }
-            else if (scale >= 1.5) // 150%
-            {
-                TextGapTop = 2;
-                TextGapBottom = 4;
-                ButtonGapBottom = 4;
-            }
-            else if (scale >= 1.2) // 120%
-            {
-                TextGapTop = 2;
-                TextGapBottom = 2;
-            }
-            // Else 100%
-
             ResumeLayout();
         }
 
-        static Bitmap _imageButtonClose;
+        FluentIconButton m_buttonClose;
 
-        static Bitmap ImageButtonClose
-        {
-            get
-            {
-                if (_imageButtonClose is null)
-                    _imageButtonClose = ScaleHelper.Scale(Resources.DockPane_Close);
-
-                return _imageButtonClose;
-            }
-        }
-
-        InertButton m_buttonClose;
-
-        InertButton ButtonClose
+        FluentIconButton ButtonClose
         {
             get
             {
                 if (m_buttonClose is null)
                 {
-                    m_buttonClose = new InertButton(this, ImageButtonClose, ImageButtonClose);
+                    m_buttonClose = new FluentIconButton(FluentGlyph.Close, true);
+                    m_buttonClose.AccessibleName = ToolTipClose;
                     m_toolTip.SetToolTip(m_buttonClose, ToolTipClose);
                     m_buttonClose.Click += Close_Click;
                     Controls.Add(m_buttonClose);
@@ -104,41 +40,16 @@ namespace WeifenLuo.WinFormsUI.Docking
             }
         }
 
-        static Bitmap _imageButtonAutoHide;
+        FluentIconButton m_buttonAutoHide;
 
-        static Bitmap ImageButtonAutoHide
-        {
-            get
-            {
-                if (_imageButtonAutoHide is null)
-                    _imageButtonAutoHide = ScaleHelper.Scale(Resources.DockPane_AutoHide);
-
-                return _imageButtonAutoHide;
-            }
-        }
-
-        static Bitmap _imageButtonDock;
-
-        static Bitmap ImageButtonDock
-        {
-            get
-            {
-                if (_imageButtonDock is null)
-                    _imageButtonDock = ScaleHelper.Scale(Resources.DockPane_Dock);
-
-                return _imageButtonDock;
-            }
-        }
-
-        InertButton m_buttonAutoHide;
-
-        InertButton ButtonAutoHide
+        FluentIconButton ButtonAutoHide
         {
             get
             {
                 if (m_buttonAutoHide is null)
                 {
-                    m_buttonAutoHide = new InertButton(this, ImageButtonDock, ImageButtonAutoHide);
+                    m_buttonAutoHide = new FluentIconButton(FluentGlyph.Pin);
+                    m_buttonAutoHide.AccessibleName = ToolTipAutoHide;
                     m_toolTip.SetToolTip(m_buttonAutoHide, ToolTipAutoHide);
                     m_buttonAutoHide.Click += AutoHide_Click;
                     Controls.Add(m_buttonAutoHide);
@@ -148,28 +59,16 @@ namespace WeifenLuo.WinFormsUI.Docking
             }
         }
 
-        static Bitmap _imageButtonOptions;
+        FluentIconButton m_buttonOptions;
 
-        static Bitmap ImageButtonOptions
-        {
-            get
-            {
-                if (_imageButtonOptions is null)
-                    _imageButtonOptions = Resources.DockPane_Option;
-
-                return _imageButtonOptions;
-            }
-        }
-
-        InertButton m_buttonOptions;
-
-        InertButton ButtonOptions
+        FluentIconButton ButtonOptions
         {
             get
             {
                 if (m_buttonOptions is null)
                 {
-                    m_buttonOptions = new InertButton(this, ImageButtonOptions, ImageButtonOptions);
+                    m_buttonOptions = new FluentIconButton(FluentGlyph.Options);
+                    m_buttonOptions.AccessibleName = ToolTipOptions;
                     m_toolTip.SetToolTip(m_buttonOptions, ToolTipOptions);
                     m_buttonOptions.Click += Options_Click;
                     Controls.Add(m_buttonOptions);
@@ -187,23 +86,21 @@ namespace WeifenLuo.WinFormsUI.Docking
             base.Dispose(disposing);
         }
 
-        static int TextGapTop { get; set; } = 1;
+        static int TextGapTop => ScaleHelper.Scale(1);
 
-        static int TextGapBottom { get; set; } = 1;
+        static int TextGapBottom => ScaleHelper.Scale(1);
 
-        static int TextGapLeft { get; } = 3;
+        static int TextGapLeft => ScaleHelper.Scale(8);
 
-        static int TextGapRight { get; } = 3;
+        static int TextGapRight => ScaleHelper.Scale(8);
 
-        static int ButtonGapTop { get; } = 3;
+        static int ButtonGapTop => ScaleHelper.Scale(3);
 
-        static int ButtonGapBottom { get; set; } = 3;
+        static int ButtonGapBottom => ScaleHelper.Scale(3);
 
-        static int ButtonGapLeft { get; } = 3;
+        static int ButtonGapRight => ScaleHelper.Scale(4);
 
-        static int ButtonGapRight { get; } = 3;
-
-        static int ButtonGapBetween { get; } = 1;
+        static int ButtonGapBetween => ScaleHelper.Scale(2);
 
         static string _toolTipClose;
 
@@ -244,56 +141,57 @@ namespace WeifenLuo.WinFormsUI.Docking
             }
         }
 
-        static Blend _activeBackColorGradientBlend;
-
-        static Blend ActiveBackColorGradientBlend
-        {
-            get
-            {
-                if (_activeBackColorGradientBlend is null)
-                {
-                    Blend blend = new Blend(2);
-
-                    blend.Factors = new[]{0.5F, 1.0F};
-                    blend.Positions = new[]{0.0F, 1.0F};
-                    _activeBackColorGradientBlend = blend;
-                }
-
-                return _activeBackColorGradientBlend;
-            }
-        }
-
-        static Color ActiveBackColorGradientBegin
-        {
-            get 
-            {
-                Color color = PluginCore.PluginBase.MainForm.GetThemeColor("VSCodeDockPaneCaption.TabGradientStart");
-                return color == Color.Empty ? SystemColors.GradientActiveCaption : color;
-            }
-        }
-
-        static Color ActiveBackColorGradientEnd
-        {
-            get 
-            {
-                Color color = PluginCore.PluginBase.MainForm.GetThemeColor("VSCodeDockPaneCaption.TabGradientEnd");
-                return color == Color.Empty ? SystemColors.ActiveCaption : color;
-            }
-        }
-
         static Color InactiveBackColor
         {
             get
             {
                 Color color = PluginCore.PluginBase.MainForm.GetThemeColor("VSCodeDockPaneCaption.BackColor");
                 if (color != Color.Empty) return color;
-                return Color.FromArgb(204, 199, 186);
+                color = PluginCore.PluginBase.MainForm.GetThemeColor("Chrome.BackColor");
+                if (color != Color.Empty) return color;
+                return Color.FromArgb(255, 0x1E, 0x1E, 0x1E);
             }
         }
 
-        static Color ActiveTextColor => SystemColors.ActiveCaptionText;
+        static Color ActiveBackColor
+        {
+            get
+            {
+                Color color = PluginCore.PluginBase.MainForm.GetThemeColor("VSCodeDockPaneCaption.ActiveBackColor");
+                if (color != Color.Empty) return color;
+                return InactiveBackColor;
+            }
+        }
 
-        static Color InactiveTextColor => SystemColors.ControlText;
+        static Color BorderColor
+        {
+            get
+            {
+                Color color = PluginCore.PluginBase.MainForm.GetThemeColor("VSCodeDockPaneCaption.BorderColor");
+                if (color != Color.Empty) return color;
+                color = PluginCore.PluginBase.MainForm.GetThemeColor("Border.SubtleColor");
+                if (color != Color.Empty) return color;
+                return SystemColors.ControlDark;
+            }
+        }
+
+        static Color ActiveTextColor
+        {
+            get
+            {
+                Color color = PluginCore.PluginBase.MainForm.GetThemeColor("Text.PrimaryColor");
+                return color != Color.Empty ? color : SystemColors.ActiveCaptionText;
+            }
+        }
+
+        static Color InactiveTextColor
+        {
+            get
+            {
+                Color color = PluginCore.PluginBase.MainForm.GetThemeColor("Text.SecondaryColor");
+                return color != Color.Empty ? color : SystemColors.ControlText;
+            }
+        }
 
         Color TextColor
         {
@@ -340,17 +238,21 @@ namespace WeifenLuo.WinFormsUI.Docking
         protected internal override int MeasureHeight()
         {
             int height = Font.Height + TextGapTop + TextGapBottom;
-
-            if (height < ButtonClose.Image.Height + ButtonGapTop + ButtonGapBottom)
-                height = ButtonClose.Image.Height + ButtonGapTop + ButtonGapBottom;
-
-            return height;
+            int minHeight = ScaleHelper.Scale(26);
+            return Math.Max(height, minHeight);
         }
 
         protected override void OnPaint(PaintEventArgs e)
         {
-            base.OnPaint (e);
+            base.OnPaint(e);
             DrawCaption(e.Graphics);
+        }
+
+        void SyncButton(FluentIconButton button, Color surface, Color iconColor)
+        {
+            if (button is null) return;
+            if (button.BackColor != surface) button.BackColor = surface;
+            if (button.ForeColor != iconColor) button.ForeColor = iconColor;
         }
 
         void DrawCaption(Graphics g)
@@ -358,31 +260,34 @@ namespace WeifenLuo.WinFormsUI.Docking
             if (ClientRectangle.Width == 0 || ClientRectangle.Height == 0)
                 return;
 
-            Pen borderPen = SystemPens.ControlDark;
+            bool active = DockPane.IsActivated;
+            Color back = active ? ActiveBackColor : InactiveBackColor;
+            if (BackColor != back) BackColor = back;
 
-            Color color = PluginCore.PluginBase.MainForm.GetThemeColor("VSCodeDockPaneCaption.BorderColor");
-            if (color != Color.Empty) borderPen = new Pen(color);
-
-            if (DockPane.IsActivated)
+            using (var fillBrush = new SolidBrush(back))
             {
-                // HACK: Looks more like VSCode..
-                LinearGradientBrush brush = new LinearGradientBrush(ClientRectangle, ActiveBackColorGradientBegin, ActiveBackColorGradientEnd, LinearGradientMode.Vertical);
-                brush.Blend = ActiveBackColorGradientBlend;
-                g.FillRectangle(brush, ClientRectangle);
-                Rectangle fixedRect = ClientRectangle;
-                fixedRect.Height -= 1;
-                fixedRect.Width -= 1;
+                g.FillRectangle(fillBrush, ClientRectangle);
+            }
+
+            Color iconColor = ImageColor;
+            SyncButton(m_buttonClose, back, iconColor);
+            SyncButton(m_buttonAutoHide, back, iconColor);
+            SyncButton(m_buttonOptions, back, iconColor);
+
+            Rectangle fixedRect = ClientRectangle;
+            fixedRect.Height -= 1;
+            fixedRect.Width -= 1;
+            using (var borderPen = new Pen(BorderColor))
+            {
                 g.DrawRectangle(borderPen, fixedRect);
             }
-            else
+
+            if (active)
             {
-                // HACK: Looks more like VSCode..
-                SolidBrush fillBrush = new SolidBrush(InactiveBackColor);
-                g.FillRectangle(fillBrush, ClientRectangle);
-                Rectangle fixedRect = ClientRectangle;
-                fixedRect.Height -= 1;
-                fixedRect.Width -= 1;
-                g.DrawRectangle(borderPen, fixedRect);
+                Color accent = DockPanelStripRenderer.GetAccentColor("VSCodeDockPaneCaption.ActiveAccentColor");
+                int stripe = Math.Max(1, ScaleHelper.Scale(2));
+                using var accentBrush = new SolidBrush(accent);
+                g.FillRectangle(accentBrush, ClientRectangle.X, ClientRectangle.Y, stripe, Math.Max(0, ClientRectangle.Height - 1));
             }
 
             Rectangle rectCaption = ClientRectangle;
@@ -390,7 +295,7 @@ namespace WeifenLuo.WinFormsUI.Docking
             Rectangle rectCaptionText = rectCaption;
             rectCaptionText.X += TextGapLeft;
             rectCaptionText.Width -= TextGapLeft + TextGapRight;
-            rectCaptionText.Width -= ButtonGapLeft + ButtonClose.Width + ButtonGapRight;
+            rectCaptionText.Width -= ButtonGapRight + ButtonClose.Width;
             if (ShouldShowAutoHideButton)
                 rectCaptionText.Width -= ButtonAutoHide.Width + ButtonGapBetween;
             if (HasTabPageContextMenu)
@@ -420,6 +325,7 @@ namespace WeifenLuo.WinFormsUI.Docking
         {
             ButtonClose.Enabled = CloseButtonEnabled;
             ButtonAutoHide.Visible = ShouldShowAutoHideButton;
+            ButtonAutoHide.Glyph = DockPane.IsAutoHide ? FluentGlyph.Unpin : FluentGlyph.Pin;
             ButtonOptions.Visible = HasTabPageContextMenu;
             ButtonClose.RefreshChanges();
             ButtonAutoHide.RefreshChanges();
@@ -432,16 +338,10 @@ namespace WeifenLuo.WinFormsUI.Docking
         {
             // set the size and location for close and auto-hide buttons
             Rectangle rectCaption = ClientRectangle;
-            int buttonWidth = ButtonClose.Image.Width;
-            int buttonHeight = ButtonClose.Image.Height;
-            int height = rectCaption.Height - ButtonGapTop - ButtonGapBottom;
-            if (buttonHeight < height)
-            {
-                buttonWidth *= (height / buttonHeight);
-                buttonHeight = height;
-            }
+            int buttonHeight = Math.Max(ScaleHelper.Scale(16), rectCaption.Height - ButtonGapTop - ButtonGapBottom);
+            int buttonWidth = buttonHeight;
             Size buttonSize = new Size(buttonWidth, buttonHeight);
-            int x = rectCaption.X + rectCaption.Width - 1 - ButtonGapRight - m_buttonClose.Width;
+            int x = rectCaption.X + rectCaption.Width - 1 - ButtonGapRight - buttonWidth;
             int y = rectCaption.Y + ButtonGapTop;
             Point point = new Point(x, y);
             ButtonClose.Bounds = DrawHelper.RtlTransform(this, new Rectangle(point, buttonSize));

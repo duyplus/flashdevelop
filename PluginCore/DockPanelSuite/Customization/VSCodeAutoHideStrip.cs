@@ -110,33 +110,49 @@ namespace WeifenLuo.WinFormsUI.Docking
 
         private static int TabGapBetween => ScaleHelper.Scale(_TabGapBetween);
 
-        private static Brush BrushTabBackground
+        private static Color TabBackgroundColor
         {
             get 
             {
                 Color color = PluginCore.PluginBase.MainForm.GetThemeColor("VSCodeAutoHideStrip.BackColor");
-                if (color != Color.Empty) return new SolidBrush(color);
-                return SystemBrushes.Control;   
+                if (color != Color.Empty) return color;
+                color = PluginCore.PluginBase.MainForm.GetThemeColor("Chrome.BackColor");
+                if (color != Color.Empty) return color;
+                return Color.FromArgb(255, 0x1E, 0x1E, 0x1E);
             }
         }
 
-        private static Pen PenTabBorder
+        private static Color TabBorderColor
         {
             get 
             {
                 Color color = PluginCore.PluginBase.MainForm.GetThemeColor("VSCodeAutoHideStrip.BorderColor");
-                if (color != Color.Empty) return new Pen(color);
-                return SystemPens.ControlDark;
+                if (color != Color.Empty) return color;
+                color = PluginCore.PluginBase.MainForm.GetThemeColor("Border.SubtleColor");
+                if (color != Color.Empty) return color;
+                return Color.FromArgb(255, 0x33, 0x33, 0x33);
             }
         }
 
-        private static Brush BrushTabText
+        private static Color TabTextColor
         {
             get 
             {
                 Color color = PluginCore.PluginBase.MainForm.GetThemeColor("VSCodeAutoHideStrip.ForeColor");
-                if (color != Color.Empty) return new SolidBrush(color);
-                return SystemBrushes.FromSystemColor(SystemColors.ControlDarkDark);
+                if (color != Color.Empty) return color;
+                color = PluginCore.PluginBase.MainForm.GetThemeColor("Text.SecondaryColor");
+                if (color != Color.Empty) return color;
+                return Color.FromArgb(255, 0xA6, 0xA6, 0xA6);
+            }
+        }
+
+        private static Color TabAccentColor
+        {
+            get
+            {
+                Color color = PluginCore.PluginBase.MainForm.GetThemeColor("VSCodeAutoHideStrip.TabUnderlineColor");
+                if (color != Color.Empty) return color;
+                return DockPanelStripRenderer.GetAccentColor();
             }
         }
         #endregion
@@ -161,28 +177,18 @@ namespace WeifenLuo.WinFormsUI.Docking
             }
         }
 
-        private static GraphicsPath _graphicsPath;
-        internal static GraphicsPath GraphicsPath
-        {
-            get
-            {
-                if (_graphicsPath is null)
-                    _graphicsPath = new GraphicsPath();
-
-                return _graphicsPath;
-            }
-        }
-
         public VSCodeAutoHideStrip(DockPanel panel) : base(panel)
         {
             SetStyle(ControlStyles.ResizeRedraw, true);
             SetStyle(ControlStyles.UserPaint, true);
             SetStyle(ControlStyles.AllPaintingInWmPaint, true);
-            BackColor = SystemColors.Control;
+            BackColor = TabBackgroundColor;
         }
 
         protected override void OnPaint(PaintEventArgs e)
         {
+            Color back = TabBackgroundColor;
+            if (BackColor != back) BackColor = back;
             Graphics g = e.Graphics;
             DrawTabStrip(g);
         }
@@ -208,21 +214,28 @@ namespace WeifenLuo.WinFormsUI.Docking
             if (rectTabStrip.IsEmpty)
                 return;
 
-            Matrix matrixIdentity = g.Transform;
-            if (dockState == DockState.DockLeftAutoHide || dockState == DockState.DockRightAutoHide)
+            using Matrix matrixIdentity = g.Transform;
+            using Matrix matrixRotated = new Matrix();
+            bool rotated = dockState == DockState.DockLeftAutoHide || dockState == DockState.DockRightAutoHide;
+            try
             {
-                Matrix matrixRotated = new Matrix();
-                matrixRotated.RotateAt(90, new PointF(rectTabStrip.X + (float)rectTabStrip.Height / 2,
-                    rectTabStrip.Y + (float)rectTabStrip.Height / 2));
-                g.Transform = matrixRotated;
-            }
+                if (rotated)
+                {
+                    matrixRotated.RotateAt(90, new PointF(rectTabStrip.X + (float)rectTabStrip.Height / 2,
+                        rectTabStrip.Y + (float)rectTabStrip.Height / 2));
+                    g.Transform = matrixRotated;
+                }
 
-            foreach (Pane pane in GetPanes(dockState))
-            {
-                foreach (TabVSCode tab in pane.AutoHideTabs)
-                    DrawTab(g, tab);
+                foreach (Pane pane in GetPanes(dockState))
+                {
+                    foreach (TabVSCode tab in pane.AutoHideTabs)
+                        DrawTab(g, tab);
+                }
             }
-            g.Transform = matrixIdentity;
+            finally
+            {
+                g.Transform = matrixIdentity;
+            }
         }
 
         private void CalculateTabs()
@@ -288,9 +301,7 @@ namespace WeifenLuo.WinFormsUI.Docking
             if (rtlTransform)
                 rectTab = RtlTransform(rectTab, dockState);
             bool upTab = (dockState == DockState.DockLeftAutoHide || dockState == DockState.DockBottomAutoHide);
-            DrawHelper.GetRoundedCornerTab(GraphicsPath, rectTab, upTab);
-
-            return GraphicsPath;
+            return DrawHelper.GetRoundedCornerTab(new GraphicsPath(), rectTab, upTab);
         }
 
         private void DrawTab(Graphics g, TabVSCode tab)
@@ -302,78 +313,109 @@ namespace WeifenLuo.WinFormsUI.Docking
             DockState dockState = tab.Content.DockHandler.DockState;
             IDockContent content = tab.Content;
 
-            GraphicsPath path = GetTabOutline(tab, false, true);
-            g.FillPath(BrushTabBackground, path);
-
             string tabStyle = PluginCore.PluginBase.MainForm.GetThemeValue("VSCodeAutoHideStrip.TabStyle");
-            Color tabUlColor = PluginCore.PluginBase.MainForm.GetThemeColor("VSCodeAutoHideStrip.TabUnderlineColor");
+            bool underlined = tabStyle == "Underlined";
 
-            if (tabStyle == "Underlined")
+            using (GraphicsPath path = GetTabOutline(tab, false, true))
             {
-                int spacing = ScaleHelper.Scale(4);
-                Brush brush = tabUlColor != Color.Empty ? new SolidBrush(tabUlColor) : SystemBrushes.Highlight;
-                if (dockState == DockState.DockRightAutoHide)
+                using (var bgBrush = new SolidBrush(TabBackgroundColor))
                 {
-                    g.FillRectangle(brush, new Rectangle(rectTabOrigin.Left + spacing, rectTabOrigin.Y, rectTabOrigin.Width - (spacing * 2), spacing));
-                    rectTabOrigin.Y += spacing;
+                    g.FillPath(bgBrush, path);
                 }
-                else if (dockState == DockState.DockTopAutoHide)
+
+                if (underlined)
                 {
-                    g.FillRectangle(brush, new Rectangle(rectTabOrigin.X + spacing, rectTabOrigin.Bottom - (spacing / 3), rectTabOrigin.Width - (spacing * 2), rectTabOrigin.Bottom));
-                    rectTabOrigin.Y -= (spacing / 3);
+                    int spacing = ScaleHelper.Scale(4);
+                    using var accentBrush = new SolidBrush(TabAccentColor);
+                    if (dockState == DockState.DockRightAutoHide)
+                    {
+                        g.FillRectangle(accentBrush, new Rectangle(rectTabOrigin.Left + spacing, rectTabOrigin.Y, rectTabOrigin.Width - (spacing * 2), spacing));
+                        rectTabOrigin.Y += spacing;
+                    }
+                    else if (dockState == DockState.DockTopAutoHide)
+                    {
+                        g.FillRectangle(accentBrush, new Rectangle(rectTabOrigin.X + spacing, rectTabOrigin.Bottom - (spacing / 3), rectTabOrigin.Width - (spacing * 2), rectTabOrigin.Height));
+                        rectTabOrigin.Y -= (spacing / 3);
+                    }
+                    else
+                    {
+                        g.FillRectangle(accentBrush, new Rectangle(rectTabOrigin.X + spacing, rectTabOrigin.Bottom - spacing, rectTabOrigin.Width - (spacing * 2), spacing));
+                        rectTabOrigin.Y -= spacing;
+                    }
                 }
                 else
                 {
-                    g.FillRectangle(brush, new Rectangle(rectTabOrigin.X + spacing, rectTabOrigin.Bottom - spacing, rectTabOrigin.Width - (spacing * 2), rectTabOrigin.Bottom));
-                    rectTabOrigin.Y -= spacing;
+                    using (var borderPen = new Pen(TabBorderColor))
+                    {
+                        g.DrawPath(borderPen, path);
+                    }
+                    if (content == DockPanel.ActiveContent)
+                    {
+                        int bar = Math.Max(2, ScaleHelper.Scale(2));
+                        using var accentBrush = new SolidBrush(TabAccentColor);
+                        Rectangle barRect;
+                        if (dockState == DockState.DockRightAutoHide)
+                            barRect = new Rectangle(rectTabOrigin.Left, rectTabOrigin.Top, rectTabOrigin.Width, bar);
+                        else
+                            barRect = new Rectangle(rectTabOrigin.Left, rectTabOrigin.Bottom - bar, rectTabOrigin.Width, bar);
+                        g.FillRectangle(accentBrush, barRect);
+                    }
+                }
+
+                // Set no rotate for drawing icon and text
+                using Matrix matrixRotate = g.Transform;
+                g.Transform = MatrixIdentity;
+                try
+                {
+                    // Draw the icon
+                    Rectangle rectImage = rectTabOrigin;
+
+                    // HACK - This makes the Silk icon set look better (although it is NOT VS 2005 behavior)
+                    if (dockState == DockState.DockLeftAutoHide || dockState == DockState.DockRightAutoHide)
+                        rectImage.Y -= 1;
+
+                    rectImage.X += ImageGapLeft;
+                    rectImage.Y += ImageGapTop;
+                    int imageHeight = rectTabOrigin.Height - ImageGapTop - ImageGapBottom;
+                    int imageWidth = ImageWidth;
+                    if (imageHeight > ImageHeight)
+                        imageWidth = ImageWidth * (imageHeight/ImageHeight);
+                    rectImage.Height = imageHeight;
+                    rectImage.Width = imageWidth;
+                    rectImage = GetTransformedRectangle(dockState, rectImage);
+
+                    if (!underlined)
+                    {
+                        var form = content as Form;
+                        if (form?.Icon != null)
+                            g.DrawIcon(form.Icon, RtlTransform(rectImage, dockState));
+                    }
+
+                    // Draw the text
+                    Rectangle rectText = rectTabOrigin;
+
+                    // CHANGED - Mika
+                    if (Font.SizeInPoints > 8F) rectText.Y += 1;
+
+                    if (underlined) rectText.X += TextGapRight;
+                    else
+                    {
+                        rectText.X += ImageGapLeft + imageWidth + ImageGapRight + TextGapLeft;
+                        rectText.Width -= ImageGapLeft + imageWidth + ImageGapRight + TextGapLeft;
+                    }
+
+                    rectText = RtlTransform(GetTransformedRectangle(dockState, rectText), dockState);
+                    using var textBrush = new SolidBrush(TabTextColor);
+                    if (dockState == DockState.DockLeftAutoHide || dockState == DockState.DockRightAutoHide)
+                        g.DrawString(content.DockHandler.TabText, Font, textBrush, rectText, StringFormatTabVertical);
+                    else
+                        g.DrawString(content.DockHandler.TabText, Font, textBrush, rectText, StringFormatTabHorizontal);
+                }
+                finally
+                {
+                    g.Transform = matrixRotate;
                 }
             }
-            else g.DrawPath(PenTabBorder, path);
-
-            // Set no rotate for drawing icon and text
-            Matrix matrixRotate = g.Transform;
-            g.Transform = MatrixIdentity;
-
-            // Draw the icon
-            Rectangle rectImage = rectTabOrigin;
-
-            // HACK - This makes the Silk icon set look better (although it is NOT VS 2005 behavior)
-            if (dockState == DockState.DockLeftAutoHide || dockState == DockState.DockRightAutoHide)
-                rectImage.Y -= 1;
-
-            rectImage.X += ImageGapLeft;
-            rectImage.Y += ImageGapTop;
-            int imageHeight = rectTabOrigin.Height - ImageGapTop - ImageGapBottom;
-            int imageWidth = ImageWidth;
-            if (imageHeight > ImageHeight)
-                imageWidth = ImageWidth * (imageHeight/ImageHeight);
-            rectImage.Height = imageHeight;
-            rectImage.Width = imageWidth;
-            rectImage = GetTransformedRectangle(dockState, rectImage);
-
-            if (tabStyle != "Underlined") g.DrawIcon(((Form)content).Icon, RtlTransform(rectImage, dockState));
-
-            // Draw the text
-            Rectangle rectText = rectTabOrigin;
-
-            // CHANGED - Mika
-            if (Font.SizeInPoints > 8F) rectText.Y += 1;
-
-            if (tabStyle == "Underlined") rectText.X += TextGapRight;
-            else
-            {
-                rectText.X += ImageGapLeft + imageWidth + ImageGapRight + TextGapLeft;
-                rectText.Width -= ImageGapLeft + imageWidth + ImageGapRight + TextGapLeft;
-            }
-
-            rectText = RtlTransform(GetTransformedRectangle(dockState, rectText), dockState);
-            if (dockState == DockState.DockLeftAutoHide || dockState == DockState.DockRightAutoHide)
-                g.DrawString(content.DockHandler.TabText, Font, BrushTabText, rectText, StringFormatTabVertical);
-            else
-                g.DrawString(content.DockHandler.TabText, Font, BrushTabText, rectText, StringFormatTabHorizontal);
-
-            // Set rotate back
-            g.Transform = matrixRotate;
         }
 
         private Rectangle GetLogicalTabStripRectangle(DockState dockState)
@@ -465,7 +507,7 @@ namespace WeifenLuo.WinFormsUI.Docking
             pts[0].X = rect.X + (float)rect.Width / 2;
             pts[0].Y = rect.Y + (float)rect.Height / 2;
             Rectangle rectTabStrip = GetLogicalTabStripRectangle(dockState);
-            Matrix matrix = new Matrix();
+            using Matrix matrix = new Matrix();
             matrix.RotateAt(90, new PointF(rectTabStrip.X + (float)rectTabStrip.Height / 2,
                 rectTabStrip.Y + (float)rectTabStrip.Height / 2));
             matrix.TransformPoints(pts);
@@ -487,7 +529,7 @@ namespace WeifenLuo.WinFormsUI.Docking
                 {
                     foreach(TabVSCode tab in pane.AutoHideTabs)
                     {
-                        GraphicsPath path = GetTabOutline(tab, true, true);
+                        using GraphicsPath path = GetTabOutline(tab, true, true);
                         if (path.IsVisible(ptMouse))
                             return tab.Content;
                     }

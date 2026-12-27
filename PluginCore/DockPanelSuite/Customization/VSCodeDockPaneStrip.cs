@@ -26,38 +26,21 @@ namespace WeifenLuo.WinFormsUI.Docking
 
         protected internal override Tab CreateTab(IDockContent content) => new TabVSCode(content);
 
-        sealed class InertButton : InertButtonBase
+        static bool IsFluentTabStyle
         {
-            readonly Bitmap m_image0;
-            readonly Bitmap m_image1;
-
-            public InertButton(Bitmap image0, Bitmap image1)
+            get
             {
-                m_image0 = image0;
-                m_image1 = image1;
+                string style = PluginCore.PluginBase.MainForm.GetThemeValue("VSCodeDockPaneStrip.TabStyle");
+                return string.Equals(style, "Fluent", StringComparison.OrdinalIgnoreCase);
             }
+        }
 
-            int m_imageCategory;
-            public int ImageCategory
+        static int FluentCornerRadius
+        {
+            get
             {
-                get => m_imageCategory;
-                set
-                {
-                    if (value == m_imageCategory) return;
-                    m_imageCategory = value;
-                    Invalidate();
-                }
-            }
-
-            public override Bitmap Image => ImageCategory == 0 ? m_image0 : m_image1;
-
-            protected override void OnRefreshChanges()
-            {
-                if (ImageColor != ForeColor)
-                {
-                    ForeColor = ImageColor;
-                    Invalidate();
-                }
+                int corner = Math.Min(FluentDrawHelper.GetThemeInt("Layout.CornerRadius", 6), 6);
+                return corner <= 0 ? 0 : ScaleHelper.Scale(corner);
             }
         }
 
@@ -95,19 +78,16 @@ namespace WeifenLuo.WinFormsUI.Docking
         const int _DocumentTextGapRight = 3;
         #endregion
 
-        static Bitmap _imageButtonClose;
+        FluentIconButton m_buttonClose;
 
-        static Bitmap ImageButtonClose => _imageButtonClose ??= ScaleHelper.Scale(Resources.DockPane_Close);
-
-        InertButton m_buttonClose;
-
-        InertButton ButtonClose
+        FluentIconButton ButtonClose
         {
             get
             {
                 if (m_buttonClose is null)
                 {
-                    m_buttonClose = new InertButton(ImageButtonClose, ImageButtonClose);
+                    m_buttonClose = new FluentIconButton(FluentGlyph.Close, true);
+                    m_buttonClose.AccessibleName = ToolTipClose;
                     m_toolTip.SetToolTip(m_buttonClose, ToolTipClose);
                     m_buttonClose.Click += Close_Click;
                     Controls.Add(m_buttonClose);
@@ -116,23 +96,16 @@ namespace WeifenLuo.WinFormsUI.Docking
             }
         }
 
-        static Bitmap _imageButtonWindowList;
+        FluentIconButton m_buttonWindowList;
 
-        static Bitmap ImageButtonWindowList => _imageButtonWindowList ??= ScaleHelper.Scale(Resources.DockPane_Option);
-
-        static Bitmap _imageButtonWindowListOverflow;
-
-        static Bitmap ImageButtonWindowListOverflow => _imageButtonWindowListOverflow ??= ScaleHelper.Scale(Resources.DockPane_OptionOverflow);
-
-        InertButton m_buttonWindowList;
-
-        InertButton ButtonWindowList
+        FluentIconButton ButtonWindowList
         {
             get
             {
                 if (m_buttonWindowList is null)
                 {
-                    m_buttonWindowList = new InertButton(ImageButtonWindowList, ImageButtonWindowListOverflow);
+                    m_buttonWindowList = new FluentIconButton(FluentGlyph.Options);
+                    m_buttonWindowList.AccessibleName = ToolTipSelect;
                     m_toolTip.SetToolTip(m_buttonWindowList, ToolTipSelect);
                     m_buttonWindowList.Click += WindowList_Click;
                     Controls.Add(m_buttonWindowList);
@@ -141,8 +114,6 @@ namespace WeifenLuo.WinFormsUI.Docking
                 return m_buttonWindowList;
             }
         }
-
-        static GraphicsPath GraphicsPath => VSCodeAutoHideStrip.GraphicsPath;
 
         readonly ToolTip m_toolTip;
         IContainer Components { get; }
@@ -314,67 +285,75 @@ namespace WeifenLuo.WinFormsUI.Docking
 
         static int DocumentTextGapRight => ScaleHelper.Scale(_DocumentTextGapRight);
 
-        static Pen PenToolWindowTabActiveBorder
+        static Color ToolWindowTabActiveBorderColor
         {
             get
             {
                 var color = PluginCore.PluginBase.MainForm.GetThemeColor("VSCodeDockPaneStrip.ToolActiveBorderColor");
-                return color != Color.Empty ? new Pen(color) : SystemPens.ControlDark;
+                return color != Color.Empty ? color : SystemColors.ControlDark;
             }
         }
 
-        static Pen PenToolWindowTabInactiveBorder
+        static Color ToolWindowTabInactiveBorderColor
         {
             get 
             {
                 var color = PluginCore.PluginBase.MainForm.GetThemeColor("VSCodeDockPaneStrip.ToolBorderColor");
-                return color != Color.Empty ? new Pen(color) : Pens.Transparent;
+                return color;
             }
         }
 
         // HACK
-        static Pen PenDocumentTabActiveBorder
+        static Color DocumentTabActiveBorderColor
         {
             get 
             {
                 var color = PluginCore.PluginBase.MainForm.GetThemeColor("VSCodeDockPaneStrip.DocTabActiveBorder");
-                return color != Color.Empty ? new Pen(color) : SystemPens.ControlDark;
+                return color != Color.Empty ? color : SystemColors.ControlDark;
             }
         }
 
         // HACK
-        static Pen PenDocumentTabInactiveBorder
+        static Color DocumentTabInactiveBorderColor
         {
             get 
             {
                 var color = PluginCore.PluginBase.MainForm.GetThemeColor("VSCodeDockPaneStrip.DocTabInactiveBorder");
-                return color != Color.Empty ? new Pen(color) : SystemPens.ControlDark;
+                return color != Color.Empty ? color : SystemColors.ControlDark;
             }
         }
 
         // HACK
-        static Brush BrushToolWindowActiveBackground
+        static Color ToolWindowActiveBackgroundColor
         {
             get 
             {
                 var color = PluginCore.PluginBase.MainForm.GetThemeColor("VSCodeDockPaneStrip.ToolActiveBackColor");
-                if (color != Color.Empty) return new SolidBrush(color);
-                return PluginCore.PluginBase.Settings.UseSystemColors ? SystemBrushes.Control : Brushes.White;
+                if (color != Color.Empty) return color;
+                return PluginCore.PluginBase.Settings.UseSystemColors ? SystemColors.Control : Color.White;
             }
         }
 
         // HACK
-        static Brush BrushDocumentActiveBackground
+        static Color DocumentActiveBackgroundColor
         {
             get 
             {
                 var color = PluginCore.PluginBase.MainForm.GetThemeColor("VSCodeDockPaneStrip.DocActiveBackColor");
-                if (color != Color.Empty) return new SolidBrush(color);
-                return PluginCore.PluginBase.Settings.UseSystemColors ? SystemBrushes.ControlLightLight : Brushes.White;
+                if (color != Color.Empty) return color;
+                return PluginCore.PluginBase.Settings.UseSystemColors ? SystemColors.ControlLightLight : Color.White;
             }
         }
 
-        static Brush BrushDocumentInactiveBackground => SystemBrushes.ControlLight;
+        static Color DocumentInactiveBackgroundColor
+        {
+            get
+            {
+                Color color = PluginCore.PluginBase.MainForm.GetThemeColor("VSCodeDockPaneStrip.DocInactiveBackColor");
+                if (color != Color.Empty) return color;
+                return PluginCore.PluginBase.Settings.UseSystemColors ? SystemColors.ControlLight : Color.FromArgb(255, 0x18, 0x18, 0x18);
+            }
+        }
 
         static Color ColorToolWindowActiveText
         {
@@ -495,7 +474,7 @@ namespace WeifenLuo.WinFormsUI.Docking
             {
                 if (m_documentTabsOverflow == value) return;
                 m_documentTabsOverflow = value;
-                ButtonWindowList.ImageCategory = value ? 1 : 0;
+                ButtonWindowList.Glyph = value ? FluentGlyph.Overflow : FluentGlyph.Options;
             }
         }
 
@@ -522,6 +501,10 @@ namespace WeifenLuo.WinFormsUI.Docking
             int height = Math.Max(Font.Height + DocumentTabGapTop,
                 ButtonClose.Height + DocumentButtonGapTop + DocumentButtonGapBottom)
                 + DocumentStripGapBottom + DocumentStripGapTop;
+            if (IsFluentTabStyle)
+            {
+                height = Math.Max(height, ScaleHelper.Scale(30));
+            }
 
             return height;
         }
@@ -531,7 +514,10 @@ namespace WeifenLuo.WinFormsUI.Docking
             if (Appearance == DockPane.AppearanceStyle.Document)
             {
                Color color = PluginCore.PluginBase.MainForm.GetThemeColor("VSCodeDockPaneStrip.DocBackColor");
-               if (color != Color.Empty)  BackColor = color;
+               if (color != Color.Empty)
+               {
+                   if (BackColor != color) BackColor = color;
+               }
                else if (PluginCore.PluginBase.Settings.UseSystemColors)
                {
                    if (BackColor != SystemColors.ControlLight)
@@ -547,12 +533,16 @@ namespace WeifenLuo.WinFormsUI.Docking
             else
             {
                Color color = PluginCore.PluginBase.MainForm.GetThemeColor("VSCodeDockPaneStrip.ToolBackColor");
-               if (color != Color.Empty) BackColor = color;
+               if (color != Color.Empty)
+               {
+                   if (BackColor != color) BackColor = color;
+               }
                else if (BackColor != SystemColors.Control)
                {
                    BackColor = SystemColors.Control;
                }
             }
+            SyncButtonColors();
             base.OnPaint(e);
             CalculateTabs();
             if (Appearance == DockPane.AppearanceStyle.Document && DockPane.ActiveContent != null)
@@ -565,7 +555,24 @@ namespace WeifenLuo.WinFormsUI.Docking
         protected override void OnRefreshChanges()
         {
             SetInertButtons();
+            SyncButtonColors();
             Invalidate();
+        }
+
+        void SyncButtonColors()
+        {
+            Color back = BackColor;
+            Color icon = ImageColor;
+            if (m_buttonClose != null)
+            {
+                if (m_buttonClose.BackColor != back) m_buttonClose.BackColor = back;
+                if (m_buttonClose.ForeColor != icon) m_buttonClose.ForeColor = icon;
+            }
+            if (m_buttonWindowList != null)
+            {
+                if (m_buttonWindowList.BackColor != back) m_buttonWindowList.BackColor = back;
+                if (m_buttonWindowList.ForeColor != icon) m_buttonWindowList.ForeColor = icon;
+            }
         }
 
         protected internal override GraphicsPath GetOutline(int index)
@@ -586,8 +593,10 @@ namespace WeifenLuo.WinFormsUI.Docking
             Rectangle rectPaneClient = DockPane.RectangleToScreen(DockPane.ClientRectangle);
 
             GraphicsPath path = new GraphicsPath();
-            GraphicsPath pathTab = GetTabOutline_Document(Tabs[index], true, true, true);
-            path.AddPath(pathTab, true);
+            using (GraphicsPath pathTab = GetTabOutline_Document(Tabs[index], true, true, true))
+            {
+                path.AddPath(pathTab, true);
+            }
             path.AddLine(rectTab.Right, rectTab.Bottom, rectPaneClient.Right, rectTab.Bottom);
             path.AddLine(rectPaneClient.Right, rectTab.Bottom, rectPaneClient.Right, rectPaneClient.Bottom);
             path.AddLine(rectPaneClient.Right, rectPaneClient.Bottom, rectPaneClient.Left, rectPaneClient.Bottom);
@@ -604,8 +613,10 @@ namespace WeifenLuo.WinFormsUI.Docking
             Rectangle rectPaneClient = DockPane.RectangleToScreen(DockPane.ClientRectangle);
 
             GraphicsPath path = new GraphicsPath();
-            GraphicsPath pathTab = GetTabOutline(Tabs[index], true, true);
-            path.AddPath(pathTab, true);
+            using (GraphicsPath pathTab = GetTabOutline(Tabs[index], true, true))
+            {
+                path.AddPath(pathTab, true);
+            }
             path.AddLine(rectTab.Left, rectTab.Top, rectPaneClient.Left, rectTab.Top);
             path.AddLine(rectPaneClient.Left, rectTab.Top, rectPaneClient.Left, rectPaneClient.Top);
             path.AddLine(rectPaneClient.Left, rectPaneClient.Top, rectPaneClient.Right, rectPaneClient.Top);
@@ -713,6 +724,7 @@ namespace WeifenLuo.WinFormsUI.Docking
                 overflow = true;
             }
             x += width;
+            if (IsFluentTabStyle) x += ScaleHelper.Scale(2);
 
             return overflow;
         }
@@ -732,6 +744,7 @@ namespace WeifenLuo.WinFormsUI.Docking
 
             // HACK
             if (tabStyle == "Rect") x = rectTabStrip.X;
+            else if (IsFluentTabStyle) x = rectTabStrip.X + ScaleHelper.Scale(2);
             else x = rectTabStrip.X + rectTabStrip.Height / 2;
 
             bool overflow = false;
@@ -784,6 +797,7 @@ namespace WeifenLuo.WinFormsUI.Docking
 
                 // HACK
                 if (tabStyle == "Rect") x = rectTabStrip.X;
+                else if (IsFluentTabStyle) x = rectTabStrip.X + ScaleHelper.Scale(2);
                 else x = rectTabStrip.X + rectTabStrip.Height / 2;
 
                 foreach (TabVSCode tab in Tabs)
@@ -839,7 +853,8 @@ namespace WeifenLuo.WinFormsUI.Docking
 
             int height = GetTabRectangle_Document(index).Height;
 
-            Size sizeText = TextRenderer.MeasureText(content.DockHandler.TabText, BoldFont, new Size(DocumentTabMaxWidth, height), DocumentTextFormat);
+            Font measureFont = IsFluentTabStyle ? Font : BoldFont;
+            Size sizeText = TextRenderer.MeasureText(content.DockHandler.TabText, measureFont, new Size(DocumentTabMaxWidth, height), DocumentTextFormat);
 
             if (DockPane.DockPanel.ShowDocumentIcon)
                 return sizeText.Width + DocumentIconWidth + DocumentIconGapLeft + DocumentIconGapRight + DocumentTextGapRight;
@@ -880,11 +895,15 @@ namespace WeifenLuo.WinFormsUI.Docking
             }
 
             g.SetClip(rectTabStrip);
-            // VSCode-style: thin accent line at bottom of strip (active tab indicator)
+            // Subtle separator at the bottom of the document tab strip
             Color stripLineColor = PluginCore.PluginBase.MainForm.GetThemeColor("VSCodeDockPaneStrip.DocStripBottomColor");
-            if (stripLineColor == Color.Empty) stripLineColor = Color.FromArgb(255, 60, 60, 62);
-            g.DrawLine(new Pen(stripLineColor), rectTabStrip.Left, rectTabStrip.Bottom - 1,
-                rectTabStrip.Right, rectTabStrip.Bottom - 1);
+            if (stripLineColor == Color.Empty) stripLineColor = PluginCore.PluginBase.MainForm.GetThemeColor("Border.SubtleColor");
+            if (stripLineColor == Color.Empty) stripLineColor = Color.FromArgb(255, 0x2E, 0x2E, 0x2E);
+            using (var stripLinePen = new Pen(stripLineColor))
+            {
+                g.DrawLine(stripLinePen, rectTabStrip.Left, rectTabStrip.Bottom - 1,
+                    rectTabStrip.Right, rectTabStrip.Bottom - 1);
+            }
             g.SetClip(DrawHelper.RtlTransform(this, rectTabOnly));
             if (tabActive != null)
             {
@@ -898,8 +917,11 @@ namespace WeifenLuo.WinFormsUI.Docking
         {
             Rectangle rectTabStrip = TabStripRectangle;
 
-            g.DrawLine(PenToolWindowTabActiveBorder, rectTabStrip.Left, rectTabStrip.Top,
-                rectTabStrip.Right, rectTabStrip.Top);
+            using (var stripPen = new Pen(ToolWindowTabActiveBorderColor))
+            {
+                g.DrawLine(stripPen, rectTabStrip.Left, rectTabStrip.Top,
+                    rectTabStrip.Right, rectTabStrip.Top);
+            }
 
             for (int i=0; i<Tabs.Count; i++)
                 DrawTab(g, Tabs[i] as TabVSCode, GetTabRectangle(i));
@@ -951,8 +973,7 @@ namespace WeifenLuo.WinFormsUI.Docking
             if (toScreen)
                 rect = RectangleToScreen(rect);
 
-            DrawHelper.GetRoundedCornerTab(GraphicsPath, rect, false);
-            return GraphicsPath;
+            return DrawHelper.GetRoundedCornerTab(new GraphicsPath(), rect, false);
         }
 
         GraphicsPath GetTabOutline_Document(Tab tab, bool rtlTransform, bool toScreen, bool full)
@@ -965,17 +986,23 @@ namespace WeifenLuo.WinFormsUI.Docking
                 curveSize = 1;
             }
 
-            GraphicsPath.Reset();
             Rectangle rect = GetTabRectangle(Tabs.IndexOf(tab));
             if (rtlTransform)
                 rect = DrawHelper.RtlTransform(this, rect);
             if (toScreen)
                 rect = RectangleToScreen(rect);
 
+            if (tabStyle == "Fluent")
+            {
+                return FluentDrawHelper.CreateTopRoundedRect(rect, FluentCornerRadius);
+            }
+
+            GraphicsPath path = new GraphicsPath();
+
             if (tabStyle == "Rect")
             {
-                GraphicsPath.AddRectangle(rect);
-                return GraphicsPath;
+                path.AddRectangle(rect);
+                return path;
             }
 
             // Draws the full angle piece for active content (or first tab)
@@ -983,38 +1010,38 @@ namespace WeifenLuo.WinFormsUI.Docking
             {
                 if (RightToLeft == RightToLeft.Yes)
                 {
-                    GraphicsPath.AddLine(rect.Right, rect.Bottom, rect.Right + rect.Height / 2, rect.Bottom);
-                    GraphicsPath.AddLine(rect.Right + rect.Height / 2, rect.Bottom, rect.Right - rect.Height / 2 + curveSize / 2, rect.Top + curveSize / 2);
+                    path.AddLine(rect.Right, rect.Bottom, rect.Right + rect.Height / 2, rect.Bottom);
+                    path.AddLine(rect.Right + rect.Height / 2, rect.Bottom, rect.Right - rect.Height / 2 + curveSize / 2, rect.Top + curveSize / 2);
                 }
                 else
                 {
-                    GraphicsPath.AddLine(rect.Left, rect.Bottom, rect.Left - rect.Height / 2, rect.Bottom);
-                    GraphicsPath.AddLine(rect.Left - rect.Height / 2, rect.Bottom, rect.Left + rect.Height / 2 - curveSize / 2, rect.Top + curveSize / 2);
+                    path.AddLine(rect.Left, rect.Bottom, rect.Left - rect.Height / 2, rect.Bottom);
+                    path.AddLine(rect.Left - rect.Height / 2, rect.Bottom, rect.Left + rect.Height / 2 - curveSize / 2, rect.Top + curveSize / 2);
                 }
             }
             else
             {
                 if (RightToLeft == RightToLeft.Yes)
                 {
-                    GraphicsPath.AddLine(rect.Right, rect.Bottom, rect.Right, rect.Bottom - rect.Height / 2);
-                    GraphicsPath.AddLine(rect.Right, rect.Bottom - rect.Height / 2, rect.Right - rect.Height / 2 + curveSize / 2, rect.Top + curveSize / 2);
+                    path.AddLine(rect.Right, rect.Bottom, rect.Right, rect.Bottom - rect.Height / 2);
+                    path.AddLine(rect.Right, rect.Bottom - rect.Height / 2, rect.Right - rect.Height / 2 + curveSize / 2, rect.Top + curveSize / 2);
                 }
                 else
                 {
-                    GraphicsPath.AddLine(rect.Left, rect.Bottom, rect.Left, rect.Bottom - rect.Height / 2);
-                    GraphicsPath.AddLine(rect.Left, rect.Bottom - rect.Height / 2, rect.Left + rect.Height / 2 - curveSize / 2, rect.Top + curveSize / 2);
+                    path.AddLine(rect.Left, rect.Bottom, rect.Left, rect.Bottom - rect.Height / 2);
+                    path.AddLine(rect.Left, rect.Bottom - rect.Height / 2, rect.Left + rect.Height / 2 - curveSize / 2, rect.Top + curveSize / 2);
                 }
             }
 
             if (RightToLeft == RightToLeft.Yes)
             {
-                GraphicsPath.AddLine(rect.Right - rect.Height / 2 - curveSize / 2, rect.Top, rect.Left + curveSize / 2, rect.Top);
-                GraphicsPath.AddArc(new Rectangle(rect.Left, rect.Top, curveSize, curveSize), 180, 90);
+                path.AddLine(rect.Right - rect.Height / 2 - curveSize / 2, rect.Top, rect.Left + curveSize / 2, rect.Top);
+                path.AddArc(new Rectangle(rect.Left, rect.Top, curveSize, curveSize), 180, 90);
             }
             else
             {
-                GraphicsPath.AddLine(rect.Left + rect.Height / 2 + curveSize / 2, rect.Top, rect.Right - curveSize / 2, rect.Top);
-                GraphicsPath.AddArc(new Rectangle(rect.Right - curveSize, rect.Top, curveSize, curveSize), -90, 90);
+                path.AddLine(rect.Left + rect.Height / 2 + curveSize / 2, rect.Top, rect.Right - curveSize / 2, rect.Top);
+                path.AddArc(new Rectangle(rect.Right - curveSize, rect.Top, curveSize, curveSize), -90, 90);
             }
 
             if (Tabs.IndexOf(tab) != EndDisplayingTab &&
@@ -1023,24 +1050,24 @@ namespace WeifenLuo.WinFormsUI.Docking
             {
                 if (RightToLeft == RightToLeft.Yes)
                 {
-                    GraphicsPath.AddLine(rect.Left, rect.Top + curveSize / 2, rect.Left, rect.Top + rect.Height / 2);
-                    GraphicsPath.AddLine(rect.Left, rect.Top + rect.Height / 2, rect.Left + rect.Height / 2, rect.Bottom);
+                    path.AddLine(rect.Left, rect.Top + curveSize / 2, rect.Left, rect.Top + rect.Height / 2);
+                    path.AddLine(rect.Left, rect.Top + rect.Height / 2, rect.Left + rect.Height / 2, rect.Bottom);
                 }
                 else
                 {
-                    GraphicsPath.AddLine(rect.Right, rect.Top + curveSize / 2, rect.Right, rect.Top + rect.Height / 2);
-                    GraphicsPath.AddLine(rect.Right, rect.Top + rect.Height / 2, rect.Right - rect.Height / 2, rect.Bottom);
+                    path.AddLine(rect.Right, rect.Top + curveSize / 2, rect.Right, rect.Top + rect.Height / 2);
+                    path.AddLine(rect.Right, rect.Top + rect.Height / 2, rect.Right - rect.Height / 2, rect.Bottom);
                 }
             }
             else
             {
                 if (RightToLeft == RightToLeft.Yes)
-                    GraphicsPath.AddLine(rect.Left, rect.Top + curveSize / 2, rect.Left, rect.Bottom);
+                    path.AddLine(rect.Left, rect.Top + curveSize / 2, rect.Left, rect.Bottom);
                 else
-                    GraphicsPath.AddLine(rect.Right, rect.Top + curveSize / 2, rect.Right, rect.Bottom);
+                    path.AddLine(rect.Right, rect.Top + curveSize / 2, rect.Right, rect.Bottom);
             }
 
-            return GraphicsPath;
+            return path;
         }
 
         void DrawTab_ToolWindow(Graphics g, TabVSCode tab, Rectangle rect)
@@ -1057,34 +1084,53 @@ namespace WeifenLuo.WinFormsUI.Docking
             Rectangle rectTab = DrawHelper.RtlTransform(this, rect);
             rectText = DrawHelper.RtlTransform(this, rectText);
             rectIcon = DrawHelper.RtlTransform(this, rectIcon);
-            GraphicsPath path = GetTabOutline(tab, true, false);
+            using GraphicsPath path = GetTabOutline(tab, true, false);
             if (DockPane.ActiveContent == tab.Content)
             {
-                g.FillPath(BrushToolWindowActiveBackground, path);
-                g.DrawPath(PenToolWindowTabActiveBorder, path);
-
-                // NICK: eliminate line between tab and content
-                RectangleF r = path.GetBounds();
-                Color color = PluginCore.PluginBase.MainForm.GetThemeColor("VSCodeDockPaneStrip.ToolSeparatorColor");
-                if (color == Color.Empty) color = Color.FromArgb(240, 239, 243);
-                using (Pen pen = new Pen(color)) g.DrawLine(pen, r.Left + 1, r.Top, r.Right - 1, r.Top);
+                using (var fillBrush = new SolidBrush(ToolWindowActiveBackgroundColor))
+                {
+                    g.FillPath(fillBrush, path);
+                }
+                if (IsFluentTabStyle)
+                {
+                    Color accent = DockPanelStripRenderer.GetAccentColor("VSCodeDockPaneStrip.ToolActiveAccentColor");
+                    int bar = Math.Max(2, ScaleHelper.Scale(2));
+                    using (var accentBrush = new SolidBrush(accent))
+                    {
+                        g.FillRectangle(accentBrush, rectTab.Left + 2, rectTab.Bottom - bar, Math.Max(1, rectTab.Width - 4), bar);
+                    }
+                    using (var borderPen = new Pen(ToolWindowTabActiveBorderColor))
+                    {
+                        g.DrawPath(borderPen, path);
+                    }
+                }
+                else
+                {
+                    using (var borderPen = new Pen(ToolWindowTabActiveBorderColor))
+                    {
+                        g.DrawPath(borderPen, path);
+                    }
+                    // NICK: eliminate line between tab and content
+                    RectangleF r = path.GetBounds();
+                    Color color = PluginCore.PluginBase.MainForm.GetThemeColor("VSCodeDockPaneStrip.ToolSeparatorColor");
+                    if (color == Color.Empty) color = Color.FromArgb(240, 239, 243);
+                    using (var pen = new Pen(color)) g.DrawLine(pen, r.Left + 1, r.Top, r.Right - 1, r.Top);
+                }
 
                 TextRenderer.DrawText(g, tab.Content.DockHandler.TabText, Font, rectText, ColorToolWindowActiveText, ToolWindowTextFormat);
             }
             else
             {
-                // NICK: remove separators, too busy for FD
-                /*if (Tabs.IndexOf(DockPane.ActiveContent) != Tabs.IndexOf(tab) + 1)
+                Color borderColor = ToolWindowTabInactiveBorderColor;
+                if (borderColor != Color.Empty)
                 {
-                    Point pt1 = new Point(rect.Right, rect.Top + ToolWindowTabSeperatorGapTop);
-                    Point pt2 = new Point(rect.Right, rect.Bottom - ToolWindowTabSeperatorGapBottom); 
-                    g.DrawLine(PenToolWindowTabBorder, DrawHelper.RtlTransform(this, pt1), DrawHelper.RtlTransform(this, pt2));
-                }*/
-                g.DrawPath(PenToolWindowTabInactiveBorder, path);
+                    using var borderPen = new Pen(borderColor);
+                    g.DrawPath(borderPen, path);
+                }
                 TextRenderer.DrawText(g, tab.Content.DockHandler.TabText, Font, rectText, ColorToolWindowInactiveText, ToolWindowTextFormat);
             }
 
-            if (rectTab.Contains(rectIcon))
+            if (rectTab.Contains(rectIcon) && tab.Content.DockHandler.Icon != null)
                 g.DrawIcon(tab.Content.DockHandler.Icon, rectIcon);
         }
 
@@ -1100,6 +1146,8 @@ namespace WeifenLuo.WinFormsUI.Docking
             Rectangle rectText = rectIcon;
 
             string tabStyle = PluginCore.PluginBase.MainForm.GetThemeValue("VSCodeDockPaneStrip.TabStyle");
+            bool fluent = IsFluentTabStyle;
+            Font textFont = fluent ? Font : BoldFont;
 
             // Adjust text
             double scale = ScaleHelper.GetScale();
@@ -1125,61 +1173,97 @@ namespace WeifenLuo.WinFormsUI.Docking
             Rectangle rectTab = DrawHelper.RtlTransform(this, rect);
             rectText = DrawHelper.RtlTransform(this, rectText);
             rectIcon = DrawHelper.RtlTransform(this, rectIcon);
-            GraphicsPath path = GetTabOutline(tab, true, false);
+            using GraphicsPath path = GetTabOutline(tab, true, false);
 
             Color stripColor = tab.Content.DockHandler.TabColor;
-            if (stripColor != Color.Transparent)
+            if (stripColor.A > 0)
             {
                 Color temp = PluginCore.PluginBase.MainForm.GetThemeColor("VSCodeDockPaneStrip.TabStripColor");
                 if (temp != Color.Empty) stripColor = temp;
             }
 
-            string tabText = tab.MaxWidth >= rect.Width ? PathHelper.Ellipsis.Compact(tab.Content.DockHandler.TabText, BoldFont, rectText.Width,
+            string tabText = tab.MaxWidth >= rect.Width ? PathHelper.Ellipsis.Compact(tab.Content.DockHandler.TabText, textFont, rectText.Width,
                 PathHelper.Ellipsis.EllipsisFormat.Path | PathHelper.Ellipsis.EllipsisFormat.Middle) : tab.Content.DockHandler.TabText;
             if (DockPane.ActiveContent == tab.Content)
             {
-                if (tabStyle == "Rect") g.FillRectangle(BrushDocumentActiveBackground, rectTab);
-                else g.FillPath(BrushDocumentActiveBackground, path);
+                Color activeBack = DocumentActiveBackgroundColor;
+                using (var fillBrush = new SolidBrush(activeBack))
+                {
+                    if (tabStyle == "Rect") g.FillRectangle(fillBrush, rectTab);
+                    else g.FillPath(fillBrush, path);
+                }
 
-                // VSCode-style: thin accent strip at bottom of active tab
-                SolidBrush stripBrush = new SolidBrush(stripColor);
-                Rectangle stripRect = rectTab;
                 Color accentColor = DockPanelStripRenderer.GetAccentColor("VSCodeDockPaneStrip.DocActiveAccentColor");
-                stripRect.X = stripRect.X + stripRect.Width - 2;
-                stripRect.Height -= 1;
-                stripRect.Width = 2;
-                stripRect.Y += 1;
-                g.FillRectangle(stripBrush, stripRect);
-                // VSCode-style: 1px accent line at top of active tab
-                g.FillRectangle(new SolidBrush(accentColor), rectTab.Left, rectTab.Top, rectTab.Width, 1);
-
-                if (tabStyle == "Rect") g.DrawRectangle(PenDocumentTabActiveBorder, rectTab);
-                else g.DrawPath(PenDocumentTabActiveBorder, path);
-
-                Color sepColor = PluginCore.PluginBase.MainForm.GetThemeColor("VSCodeDockPaneStrip.TabSeparatorColor");
-
-                // CHANGED to eliminate line between selected tab and content - NICK
-                RectangleF r = path.GetBounds();
-                float right = stripColor == Color.Transparent ? r.Right - 1 : r.Right - 3;
-
-                // Choose color
-                if (sepColor == Color.Empty)
+                if (fluent)
                 {
-                    if (PluginCore.PluginBase.Settings.UseSystemColors)
+                    int bar = Math.Max(2, ScaleHelper.Scale(2));
+                    int inset = Math.Min(FluentCornerRadius, Math.Max(0, rectTab.Width / 2));
+                    using (var accentBrush = new SolidBrush(accentColor))
                     {
-                        sepColor = SystemColors.ControlLight;
+                        g.FillRectangle(accentBrush, rectTab.Left + inset, rectTab.Top,
+                            Math.Max(1, rectTab.Width - inset * 2), Math.Min(bar, rectTab.Height));
                     }
-                    else sepColor = Color.FromArgb(240, 239, 243);
+                    using (var borderPen = new Pen(DocumentTabActiveBorderColor))
+                    {
+                        if (tabStyle == "Rect") g.DrawRectangle(borderPen, rectTab.X, rectTab.Y, rectTab.Width - 1, rectTab.Height - 1);
+                        else g.DrawPath(borderPen, path);
+                    }
+                    if (tabStyle != "Rect" && rectTab.Height > 2)
+                    {
+                        // Merge the active tab into the editor card surface.
+                        using var mergeBrush = new SolidBrush(activeBack);
+                        g.FillRectangle(mergeBrush, rectTab.Left + 1, rectTab.Bottom - 1, Math.Max(0, rectTab.Width - 2), 1);
+                    }
                 }
-                
-                // Draw separator
-                using (Pen pen = new Pen(sepColor))
+                else
                 {
-                    if (tabStyle == "Rect") g.DrawLine(pen, rectTab.Left + 2, rectTab.Bottom - 1, right, rectTab.Bottom - 1);
-                    else g.DrawLine(pen, r.Left + 2, r.Bottom - 1, right, r.Bottom - 1);
+                    if (stripColor.A > 0)
+                    {
+                        using var stripBrush = new SolidBrush(stripColor);
+                        Rectangle stripRect = rectTab;
+                        stripRect.X = stripRect.X + stripRect.Width - 2;
+                        stripRect.Height -= 1;
+                        stripRect.Width = 2;
+                        stripRect.Y += 1;
+                        g.FillRectangle(stripBrush, stripRect);
+                    }
+                    // 1px accent line at top of active tab
+                    using (var accentBrush = new SolidBrush(accentColor))
+                    {
+                        g.FillRectangle(accentBrush, rectTab.Left, rectTab.Top, rectTab.Width, 1);
+                    }
+
+                    using (var borderPen = new Pen(DocumentTabActiveBorderColor))
+                    {
+                        if (tabStyle == "Rect") g.DrawRectangle(borderPen, rectTab);
+                        else g.DrawPath(borderPen, path);
+                    }
+
+                    Color sepColor = PluginCore.PluginBase.MainForm.GetThemeColor("VSCodeDockPaneStrip.TabSeparatorColor");
+                    RectangleF r = path.GetBounds();
+                    float right = stripColor.A == 0 ? r.Right - 1 : r.Right - 3;
+
+                    if (sepColor == Color.Empty)
+                    {
+                        if (PluginCore.PluginBase.Settings.UseSystemColors)
+                        {
+                            sepColor = SystemColors.ControlLight;
+                        }
+                        else sepColor = Color.FromArgb(240, 239, 243);
+                    }
+
+                    using (var pen = new Pen(sepColor))
+                    {
+                        if (tabStyle == "Rect") g.DrawLine(pen, rectTab.Left + 2, rectTab.Bottom - 1, right, rectTab.Bottom - 1);
+                        else g.DrawLine(pen, r.Left + 2, r.Bottom - 1, right, r.Bottom - 1);
+                    }
                 }
 
-                if (DockPane.IsActiveDocumentPane)
+                if (fluent)
+                {
+                    TextRenderer.DrawText(g, tabText, Font, rectText, ColorDocumentActiveText, DocumentTextFormat);
+                }
+                else if (DockPane.IsActiveDocumentPane)
                 {
                     TextRenderer.DrawText(g, tabText, BoldFont, rectText, ColorDocumentActiveText, DocumentTextFormat);
                 }
@@ -1187,37 +1271,51 @@ namespace WeifenLuo.WinFormsUI.Docking
             }
             else
             {
-                // VSCode-style: flat inactive tab background, no gradient
-                Color color = PluginCore.PluginBase.MainForm.GetThemeColor("VSCodeDockPaneStrip.DocInactiveBackColor");
-                Brush tabBrush;
-                if (color != Color.Empty)
+                Color inactiveBack = DocumentInactiveBackgroundColor;
+                using (var fillBrush = new SolidBrush(inactiveBack))
                 {
-                    tabBrush = new SolidBrush(color);
+                    if (tabStyle == "Rect") g.FillRectangle(fillBrush, rectTab);
+                    else g.FillPath(fillBrush, path);
+                }
+
+                if (fluent)
+                {
+                    int index = Tabs.IndexOf(tab);
+                    bool nextIsActive = index >= 0 && index + 1 < Tabs.Count && Tabs[index + 1].Content == DockPane.ActiveContent;
+                    if (!nextIsActive && rectTab.Width > 0)
+                    {
+                        Color separatorColor = DocumentTabInactiveBorderColor;
+                        if (separatorColor != Color.Empty)
+                        {
+                            int topInset = Math.Min(FluentCornerRadius, rectTab.Height / 2);
+                            using var separatorPen = new Pen(separatorColor);
+                            g.DrawLine(separatorPen, rectTab.Right - 1, rectTab.Top + topInset, rectTab.Right - 1, rectTab.Bottom - 1);
+                        }
+                    }
                 }
                 else
                 {
-                    tabBrush = new SolidBrush(Color.FromArgb(255, 44, 44, 46));
+                    if (stripColor.A > 0)
+                    {
+                        using var stripBrush = new SolidBrush(stripColor);
+                        Rectangle stripRect = rectTab;
+                        stripRect.X = stripRect.X + stripRect.Width - 2;
+                        stripRect.Height -= 2;
+                        stripRect.Width = 2;
+                        stripRect.Y += 1;
+                        g.FillRectangle(stripBrush, stripRect);
+                    }
+                    using (var borderPen = new Pen(DocumentTabInactiveBorderColor))
+                    {
+                        if (tabStyle == "Rect") g.DrawRectangle(borderPen, rectTab);
+                        else g.DrawPath(borderPen, path);
+                    }
                 }
-
-                if (tabStyle == "Rect") g.FillRectangle(tabBrush, rectTab);
-                else g.FillPath(tabBrush, path);
-
-                // Change by Mika: add color strip to tabs
-                SolidBrush stripBrush = new SolidBrush(stripColor);
-                Rectangle stripRect = rectTab;
-                stripRect.X = stripRect.X + stripRect.Width - 2;
-                stripRect.Height -= 2;
-                stripRect.Width = 2;
-                stripRect.Y += 1;
-                g.FillRectangle(stripBrush, stripRect);
-
-                if (tabStyle == "Rect") g.DrawRectangle(PenDocumentTabInactiveBorder, rectTab);
-                else g.DrawPath(PenDocumentTabInactiveBorder, path);
 
                 TextRenderer.DrawText(g, tabText, Font, rectText, ColorDocumentInactiveText, DocumentTextFormat);
             }
 
-            if (rectTab.Contains(rectIcon) && DockPane.DockPanel.ShowDocumentIcon)
+            if (rectTab.Contains(rectIcon) && DockPane.DockPanel.ShowDocumentIcon && tab.Content.DockHandler.Icon != null)
                 g.DrawIcon(tab.Content.DockHandler.Icon, rectIcon);
         }
 
@@ -1382,14 +1480,10 @@ namespace WeifenLuo.WinFormsUI.Docking
             Rectangle rectTabStrip = TabStripRectangle;
 
             // Set position and size of the buttons
-            int buttonWidth = ButtonClose.Image.Width;
-            int buttonHeight = ButtonClose.Image.Height;
             int height = rectTabStrip.Height - DocumentButtonGapTop - DocumentButtonGapBottom;
-            if (buttonHeight < height)
-            {
-                buttonWidth *= (height / buttonHeight);
-                buttonHeight = height;
-            }
+            height = Math.Min(Math.Max(ScaleHelper.Scale(16), height), ScaleHelper.Scale(24));
+            int buttonWidth = height;
+            int buttonHeight = height;
             Size buttonSize = new Size(buttonWidth, buttonHeight);
 
             int x = rectTabStrip.X + rectTabStrip.Width - DocumentTabGapLeft
@@ -1419,7 +1513,7 @@ namespace WeifenLuo.WinFormsUI.Docking
 
             foreach (Tab tab in Tabs)
             {
-                GraphicsPath path = GetTabOutline(tab, true, false);
+                using GraphicsPath path = GetTabOutline(tab, true, false);
                 if (path.IsVisible(ptMouse))
                     return Tabs.IndexOf(tab);
             }
