@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections;
 using System.Collections.Generic;
 using System.ComponentModel;
@@ -62,6 +62,17 @@ namespace FlashDevelop
         }
 
         /// <summary>
+        /// Apply the title bar polarity as soon as the window handle exists so
+        /// the first painted frame already matches the active theme.
+        /// </summary>
+        protected override void OnHandleCreated(EventArgs e)
+        {
+            base.OnHandleCreated(e);
+            var chrome = GetThemeColor("Chrome.BackColor", Color.FromArgb(0x1E, 0x1E, 0x1E));
+            FlashDevelop.Helpers.DarkTitleBarHelper.ApplyDarkTitleBar(this, IsDarkColor(chrome));
+        }
+
+        /// <summary>
         /// Attach the DPI re-layout helper once the form handle exists.
         /// WinForms creates the handle lazily, so attach on first activation
         /// (the window has been shown by then) instead of in the constructor.
@@ -71,10 +82,6 @@ namespace FlashDevelop
             base.OnShown(e);
             if (dpiHelper is null && IsHandleCreated)
                 dpiHelper = new DpiRelayoutHelper(this);
-            // Dark title bar to match the dark UI theme (Windows 10 20H1+). Follows
-            // the luminance of Chrome.BackColor so a light theme gets a light title bar.
-            var chrome = GetThemeColor("Chrome.BackColor", Color.FromArgb(0x1E, 0x1E, 0x1E));
-            FlashDevelop.Helpers.DarkTitleBarHelper.ApplyDarkTitleBar(this, IsDarkColor(chrome));
         }
 
         /// <summary>
@@ -819,11 +826,11 @@ namespace FlashDevelop
         }
 
         /// <summary>
-        /// Initializes the window position and size
+        /// Applies the saved window position and state before the handle is shown
+        /// so the form does not jump/resize from Normal to Maximized during startup.
         /// </summary>
-        public void InitializeWindow()
+        void ApplyInitialWindowBounds()
         {
-            WindowState = AppSettings.WindowState;
             Rectangle bounds = new Rectangle(AppSettings.WindowPosition, AppSettings.WindowSize);
             bounds.Inflate(-4, -25);
             bool validPosition = false;
@@ -831,12 +838,21 @@ namespace FlashDevelop
             {
                 if (screen.Bounds.IntersectsWith(bounds))
                 {
-                    Location = AppSettings.WindowPosition;
+                    if (Location != AppSettings.WindowPosition) Location = AppSettings.WindowPosition;
                     validPosition = true;
                     break;
                 }
             }
-            if (!validPosition) Location = new Point(0, 0);
+            if (!validPosition && Location != Point.Empty) Location = new Point(0, 0);
+            if (WindowState != AppSettings.WindowState) WindowState = AppSettings.WindowState;
+        }
+
+        /// <summary>
+        /// Initializes the window position and size
+        /// </summary>
+        public void InitializeWindow()
+        {
+            ApplyInitialWindowBounds();
             // Continue/perform layout!
             ResumeLayout(false);
             PerformLayout();
@@ -858,6 +874,7 @@ namespace FlashDevelop
                     else Directory.CreateDirectory(userPluginDir);
                 }
                 LayoutManager.BuildLayoutSystems(FileNameHelper.LayoutData);
+                ThemeManager.PreThemeControls(this);
                 ShowLegacyLayoutGuidanceIfNeeded();
                 ShortcutManager.LoadCustomShortcuts();
                 ArgumentDialog.LoadCustomArguments();
@@ -952,7 +969,8 @@ namespace FlashDevelop
             ToolStrip.Stretch = true;
             MenuStrip.AutoSize = true;
             MenuStrip.Padding = new Padding(4, 2, 4, 2);
-            StatusStrip.AutoSize = true;
+            StatusStrip.AutoSize = false;
+            StatusStrip.Height = Math.Max(ScaleHelper.Scale(24), toolStripProgressBar.ProgressBar.Height + ScaleHelper.Scale(4));
             StatusStrip.Padding = new Padding(4, 2, 4, 2);
             // Apply dialog padding/margin from theme keys (Dialog.Padding=6, Dialog.Margin=3)
             var dialogPadding = ParseThemePadding("Dialog.Padding", new Padding(6));
@@ -1071,6 +1089,8 @@ namespace FlashDevelop
             //
             toolStripProgressBar.Name = "toolStripProgressBar";
             toolStripProgressBar.ControlAlign = ContentAlignment.MiddleRight;
+            toolStripProgressBar.AutoSize = false;
+            toolStripProgressBar.Height = Math.Min(toolStripProgressBar.ProgressBar.Height, StatusStrip.Height - ScaleHelper.Scale(4));
             toolStripProgressBar.ProgressBar.Width = 120;
             toolStripProgressBar.Visible = false;
             // 
@@ -1113,6 +1133,7 @@ namespace FlashDevelop
             Size = AppSettings.WindowSize;
             Font = AppSettings.DefaultFont;
             StartPosition = FormStartPosition.Manual;
+            ApplyInitialWindowBounds();
             Closing += OnMainFormClosing;
             FormClosed += OnMainFormClosed;
             Activated += OnMainFormActivate;
@@ -1243,7 +1264,7 @@ namespace FlashDevelop
             /**
             * Apply the default loaded theme
             */
-            using (StartupProfiler.Measure("OnMainFormLoad.WalkControls")) ThemeManager.WalkControls(this);
+            using (StartupProfiler.Measure("OnMainFormLoad.WalkControls")) ThemeManager.WalkControls(this, false);
             /**
             * Notify plugins that the application is ready
             */
@@ -2105,6 +2126,8 @@ namespace FlashDevelop
             activityBarVisible = GetThemeFlag("Layout.ActivityBarVisible", false);
             breadcrumbsVisible = GetThemeFlag("Layout.BreadcrumbsVisible", false);
 
+            BackColor = shell;
+            if (DockPanel != null) DockPanel.BackColor = shell;
             if (MenuStrip != null)
             {
                 MenuStrip.BackColor = chrome;

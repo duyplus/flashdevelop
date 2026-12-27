@@ -10,7 +10,7 @@
 ;--------------------------------
 
 ; Define version info
-!define VERSION "5.3.4"
+!define VERSION "5.3.5"
 
 ; Installer details
 VIAddVersionKey "CompanyName" "${DIST_COMP}"

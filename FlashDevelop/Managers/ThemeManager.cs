@@ -1,4 +1,4 @@
-﻿using PluginCore;
+using PluginCore;
 using PluginCore.Helpers;
 using PluginCore.Managers;
 using System;
@@ -164,9 +164,44 @@ namespace FlashDevelop.Managers
         }
 
         /// <summary>
+        /// Walks the control tree and applies basic theme colors without firing
+        /// ApplyTheme events, AfterTheming callbacks, or forcing a repaint.
+        /// Used before the first frame is shown so docked panels don't flash white.
+        /// </summary>
+        public static void PreThemeControls(object obj)
+        {
+            try
+            {
+                switch (obj)
+                {
+                    case ListView view:
+                        foreach (ListViewItem item in view.Items) PreThemeControls(item);
+                        break;
+                    case TreeView view:
+                        foreach (TreeNode item in view.Nodes) PreThemeControls(item);
+                        break;
+                    case MenuStrip view:
+                        foreach (ToolStripItem item in view.Items) PreThemeControls(item);
+                        break;
+                    case ToolStripMenuItem view:
+                        foreach (ToolStripItem item in view.DropDownItems) PreThemeControls(item);
+                        break;
+                    case Control view:
+                        foreach (Control item in view.Controls) PreThemeControls(item);
+                        break;
+                }
+                ThemeControl(obj);
+            }
+            catch (Exception ex)
+            {
+                ErrorManager.ShowError(ex);
+            }
+        }
+
+        /// <summary>
         /// Walks the control tree down and themes all controls.
         /// </summary>
-        public static void WalkControls(object obj)
+        public static void WalkControls(object obj, bool refresh = true)
         {
             try
             {
@@ -214,7 +249,7 @@ namespace FlashDevelop.Managers
                         var ne = new NotifyEvent(EventType.ApplyTheme);
                         EventManager.DispatchEvent(PluginBase.MainForm, ne);
                         Globals.MainForm.AdjustAllImages();
-                        Globals.MainForm.Refresh();
+                        if (refresh) Globals.MainForm.Refresh();
                         break;
                 }
             }

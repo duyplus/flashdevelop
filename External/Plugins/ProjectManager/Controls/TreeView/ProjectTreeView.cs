@@ -33,6 +33,13 @@ namespace ProjectManager.Controls.TreeView
             MultiSelect = true;
             nodeMap = new Dictionary<string, GenericNode>(StringComparer.OrdinalIgnoreCase);
             ShowNodeToolTips = true;
+            var back = PluginBase.MainForm.GetThemeColor("ProjectTreeView.BackColor");
+            if (back == Color.Empty) back = PluginBase.MainForm.GetThemeColor("TreeView.BackColor");
+            if (back == Color.Empty) back = PluginBase.MainForm.GetThemeColor("Editor.BackColor");
+            if (back != Color.Empty) BackColor = back;
+            var fore = PluginBase.MainForm.GetThemeColor("ProjectTreeView.ForeColor");
+            if (fore == Color.Empty) fore = PluginBase.MainForm.GetThemeColor("TreeView.ForeColor");
+            if (fore != Color.Empty) ForeColor = fore;
 
             EventManager.AddEventHandler(this, EventType.ApplyTheme);
         }

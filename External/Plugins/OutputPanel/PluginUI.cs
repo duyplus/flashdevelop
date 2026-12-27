@@ -77,7 +77,9 @@ namespace OutputPanel
             // 
             // textLog
             // 
-            textLog.BackColor = SystemColors.Window;
+            var logBack = PluginBase.MainForm.GetThemeColor("RichTextBox.BackColor");
+            if (logBack == Color.Empty) logBack = PluginBase.MainForm.GetThemeColor("Editor.BackColor");
+            textLog.BackColor = logBack != Color.Empty ? logBack : SystemColors.Window;
             textLog.BorderStyle = BorderStyle.None;
             textLog.Location = new Point(1, 26);
             textLog.Name = "textLog";

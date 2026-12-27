@@ -60,9 +60,35 @@ namespace FlashDevelop.Docking
             DockPanel = PluginBase.MainForm.DockPanel;
             Font = PluginBase.Settings.DefaultFont;
             DockAreas = DockAreas.Document;
-            BackColor = Color.White;
+            BackColor = ResolveEditorBackColor();
             UseCustomIcon = false;
             StartBackupTiming();
+        }
+
+        static Color ResolveEditorBackColor()
+        {
+            var mainForm = PluginBase.MainForm;
+            if (mainForm != null)
+            {
+                var color = mainForm.GetThemeColor("Editor.BackColor");
+                if (color != Color.Empty) return color;
+                color = mainForm.GetThemeColor("Shell.FrameBackColor");
+                if (color != Color.Empty) return color;
+            }
+            return Color.White;
+        }
+
+        static Color ResolveShellBackColor()
+        {
+            var mainForm = PluginBase.MainForm;
+            if (mainForm != null)
+            {
+                var color = mainForm.GetThemeColor("SplitContainer.BackColor");
+                if (color != Color.Empty) return color;
+                color = mainForm.GetThemeColor("Shell.FrameBackColor");
+                if (color != Color.Empty) return color;
+            }
+            return SystemColors.Control;
         }
 
         protected override void Dispose(bool disposing)
@@ -247,7 +273,7 @@ namespace FlashDevelop.Docking
             SplitContainer = new SplitContainer {Name = "fdSplitView"};
             SplitContainer.SplitterWidth = ScaleHelper.Scale(SplitContainer.SplitterWidth);
             SplitContainer.Orientation = Orientation.Horizontal;
-            SplitContainer.BackColor = SystemColors.Control;
+            SplitContainer.BackColor = ResolveShellBackColor();
             SplitContainer.Panel1.Controls.Add(SplitSci1);
             SplitContainer.Dock = DockStyle.Fill;
             SplitContainer.Panel2Collapsed = true;

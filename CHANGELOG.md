@@ -1,79 +1,83 @@
 # Changelog
 
-Tất cả các chỉnh sửa và nâng cấp của fork này được ghi lại trong file này.
-Định dạng theo chuẩn [Keep a Changelog](https://keepachangelog.com/), phiên bản theo [Semantic Versioning](https://semver.org/).
+All notable changes and upgrades in this fork are documented in this file.
+Format follows [Keep a Changelog](https://keepachangelog.com/), and versioning follows [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
-### Thêm mới
-- **Plugin format code hàng loạt** (`External/Plugins/CodeFormatterBatch/`):
-  - Menu *Refactor → "Format documents in batch..."* — format tất cả document đang mở,
-    toàn bộ source file của project hiện tại, hoặc folder tùy chọn (đệ quy).
-  - Chạy nền bằng `Task.Run` — không khóa UI, không crash khi xử lý nhiều file cùng lúc.
-  - An toàn Scintilla: mọi thao tác với document đang mở marshal về UI thread qua `BeginInvoke`;
-    file đã đóng xử lý hoàn toàn ở background thread.
-  - Progress bar, danh sách kết quả từng file (Formatted / Skipped / Failed + lý do),
-    summary cuối, nút Cancel (hủy hợp tác qua CancellationToken).
-  - Bảo vệ: `try/finally` đảm bảo `EndUndoAction` luôn chạy; snapshot settings trên UI thread
-    trước khi chạy nền; bắt lỗi riêng từng file.
-- **Nhúng Flex SDK 4.16.1** vào `Tools\flexsdk` (31.1 MB, lean: chỉ `flex-sdk-description.xml` + `lib\` 18 jar (đã xóa LICENSE/NOTICE/README trong `lib\external` và 14 file `mxmlc_xx.jar` localized — chỉ giữ `mxmlc.jar` mặc định) + `frameworks\{libs,rsls}` — đã loại LICENSE, licenseParts, themes, javascript, locale, projects, samples). App tự phát hiện SDK nhúng → F8 build chạy ngay không cần gán SDK; SDK người dùng thêm trong Settings vẫn được ưu tiên. `CI\build.cmd` thêm bước copy SDK có guard (FLEX_HOME env, default `C:\FLEXSDK-4.16.1`, skip khi thiếu source) + tự prune file license/notice + `mxmlc_xx.jar`.
-- **Refresh `Tools\flexlibs`** từ SDK 4.16.1 (player union 9.0–32.0 + air mới, giữ phiên bản cũ) — fallback completion không còn dùng swc cũ.
-- **README.md** dịch sang tiếng Việt + gộp hướng dẫn build & đóng gói
-  (yêu cầu môi trường, build MSBuild, đóng gói installer NSIS + zip, smoke-test,
-  bảng xử lý sự cố, cấu trúc repo).
-- **Changelog** này — mọi thay đổi sau này sẽ được ghi vào đây.
+## [5.3.5] - 2026-12-28
 
-### Nâng cấp
-- **Build system chuyển sang AnyCPU** (`FlashDevelop/FlashDevelop.csproj`, `CI/build.cmd`):
-  - Cấu hình build tự động tương thích cả x86 và x64 (single exe, auto-compatible)
-  - Loại bỏ dual-build (x86 + x64) — chỉ build một lần, exe chạy được trên mọi Windows
-  - CI pipeline đơn giản hơn: bỏ bước build x86 riêng, rename chỉ còn 1 exe
-  - README cập nhật hướng dẫn build theo hướng dẫn mới
-- **Sửa MSBuild warning MSB4011** (`FlashDevelop/FlashDevelop.csproj` + 8 tools projects):
-  - Xóa duplicate `<Import Project="Sdk.targets" Sdk="Microsoft.NET.Sdk" />` trong các SDK-style projects
-  - Projects affected: FlashDevelop, AppMan, AppManSA, ASDocGen, DiffUI, FDBuild, IconComposer, IconResources
-  - Build output sạch hơn: từ nhiều warnings xuống 0 warnings
+### Added
+- **Visual Studio 2026 / Fluent UI system** (`PluginCore/DockPanelSuite/`, `FlashDevelop/`):
+  - Added `FluentDrawHelper` (`PluginCore/DockPanelSuite/Helpers/FluentDrawHelper.cs`) with rounded geometry and vector glyph helpers, plus unit tests (`FluentDrawHelperTests.cs`).
+  - Added `FluentIconButton` (`PluginCore/DockPanelSuite/Customization/FluentIconButton.cs`) for vector caption buttons.
+  - Added **Visual Studio 2026 Fluent** themes (`FlashDevelop/Bin/Debug/Settings/Themes/`): **VS2026 Dark** (new default via `CURRENT`/`Default.fdi`), `VS2026Light.fdi`, `VS2026CoolSlate.fdi`, and `VS2026MysticalForest.fdi`.
+- **Opt-in startup profiler** (`FD_PROFILE_STARTUP`): measures startup timings when enabled via environment variable.
+- **Batch code formatter plugin** (`External/Plugins/CodeFormatterBatch/`):
+  - Menu *Refactor → "Format documents in batch..."* — formats all open documents, all source files in the active project, or a selected folder recursively.
+  - Runs asynchronously via `Task.Run` — does not block the UI or crash when processing multiple files at once.
+  - Scintilla thread safety: marshals all operations on open documents to the UI thread via `BeginInvoke`; closed files are processed entirely on a background thread.
+  - Progress bar, per-file result list (Formatted / Skipped / Failed + reason), final summary, and cooperative Cancel button (`CancellationToken`).
+  - Safeguards: `try/finally` guarantees `EndUndoAction` always runs; snapshots settings on the UI thread before running in the background; catches errors per file.
+- **Bundled Flex SDK 4.16.1** in `Tools\flexsdk` (31.1 MB lean package: `flex-sdk-description.xml` + 18 jars in `lib\` with `LICENSE`/`NOTICE`/`README` in `lib\external` and 14 localized `mxmlc_xx.jar` files removed, keeping default `mxmlc.jar` + `frameworks\{libs,rsls}` without `LICENSE`, `licenseParts`, `themes`, `javascript`, `locale`, `projects`, or `samples`). The app auto-detects the bundled SDK so F8 builds work out of the box; user-configured SDKs in Settings still take priority. `CI\build.cmd` includes a guarded copy step (`FLEX_HOME` env var, defaulting to `C:\FLEXSDK-4.16.1`, skipped if missing) with automatic pruning of license/notice files and `mxmlc_xx.jar`.
+- **Refreshed `Tools\flexlibs`** from SDK 4.16.1 (player union 9.0–32.0 + newer AIR libs, preserving older versions) so fallback completion no longer uses outdated SWCs.
+- **README.md** translated to Vietnamese and consolidated with build & packaging instructions (prerequisites, MSBuild build, NSIS installer + zip packaging, smoke tests, troubleshooting table, and repository layout).
+- **This changelog** to track all future changes.
+
+### Changed
+- **Build system switched to AnyCPU** (`FlashDevelop/FlashDevelop.csproj`, `CI/build.cmd`):
+  - Single-build configuration compatible with both x86 and x64 Windows.
+  - Removed separate x86/x64 dual builds and simplified the CI pipeline to output one executable.
+  - Updated README build instructions accordingly.
+- **Cleared MSBuild MSB4011 warnings** (`FlashDevelop/FlashDevelop.csproj` + 8 tool projects):
+  - Removed duplicate `<Import Project="Sdk.targets" Sdk="Microsoft.NET.Sdk" />` in SDK-style projects (`FlashDevelop`, `AppMan`, `AppManSA`, `ASDocGen`, `DiffUI`, `FDBuild`, `IconComposer`, `IconResources`).
 - **VSCode Dark+ theme** (`External/Themes/FullThemes/VSCodeDarkTheme/`):
-  - Theme dark mode giống VSCode Default Dark+ với bảng màu chuẩn
-  - Background: `#1E1E1E` (chính), `#252526` (sidebar), `#2D2D30` (panels)
-  - Text: `#D4D4D4` (chính), accent `#007ACC` (tabs, links)
-  - Borders: `#3E3E40`, selection `#264F78`
-  - Custom scrollbars, dock panels, menus all styled
-  - Không sửa code — chỉ tạo file `.fdi` qua theme system có sẵn
-  - **Set as default**: CURRENT file trỏ đến VSCodeDark.fdi → app khởi động với theme mới ngay
-- **VSCodeDark2026 theme (mặc định mới)** (`External/Themes/FullThemes/VSCodeDark2026Theme/`):
-  - Design system theo VSCode 2026 Theme Refresh — layered hierarchy (Workbench/Tools/Actions)
-  - Background deep navy `#0F172A`, panels `#1B2336`, menus `#1E293B`
-  - Accent xanh lá `#22C55E` cho actions, borders `#475569`
-  - Syntax: keywords `#60A5FA`, strings `#34D399`, numbers `#4ADE80`, classes `#22C55E`
-  - Explicit `AccentColor=#22C55E` key → renderer picks up green accent automatically
-  - Dark title bar, MenuStrip dark, editor dark by default
-- **Hết freeze 10s khi đóng dialog Batch Format giữa chừng** (`External/Plugins/CodeFormatterBatch/`):
-  chuyển toàn bộ pipeline sang async/await (`RunBatchAsync`, `ProcessOpenDocumentAsync`,
-  `ProcessFileAsync`, `FormatSourceAsync`, `SafeUiInvokeAsync` dùng `TaskCompletionSource`);
-  khi đóng form giữa lúc đang format chỉ chờ tối đa 2 giây thay vì 10 — form đóng ngay,
-  batch tiếp tục chạy nền an toàn (`SafeBeginInvoke`/`SafeUiInvoke` đã tolerate disposal).
-- **DPI auto re-layout** khi kéo cửa sổ giữa màn hình khác tỷ lệ:
-  thêm `FlashDevelop/Helpers/DpiRelayoutHelper.cs` handle `WM_DPICHANGED`,
-  tự động trigger `SuspendLayout`/`ResumeLayout` + `Invalidate(true)` để re-render UI nét.
+  - Dark theme matching VSCode Default Dark+ (`#1E1E1E` background, `#252526` sidebar, `#2D2D30` panels, `#D4D4D4` foreground, `#007ACC` accent, `#3E3E40` borders, `#264F78` selection) with styled scrollbars, dock panels, and menus.
+- **VSCodeDark2026 theme** (`External/Themes/FullThemes/VSCodeDark2026Theme/`):
+  - Layered VSCode 2026 palette (`#0F172A` navy workbench, `#1B2336` panels, `#1E293B` menus, `#22C55E` accent, `#475569` borders; syntax keywords `#60A5FA`, strings `#34D399`, numbers `#4ADE80`, classes `#22C55E`).
+- **Eliminated 10s freeze when closing Batch Format mid-run** (`External/Plugins/CodeFormatterBatch/`):
+  - Converted pipeline to async/await (`RunBatchAsync`, `ProcessOpenDocumentAsync`, `ProcessFileAsync`, `FormatSourceAsync`, `SafeUiInvokeAsync` using `TaskCompletionSource`). Closing the dialog while formatting now waits at most 2 seconds instead of 10 while the batch continues safely in the background (`SafeBeginInvoke`/`SafeUiInvoke` tolerate disposal).
+- **DPI auto re-layout** when dragging between monitors with different scaling:
+  - Added `FlashDevelop/Helpers/DpiRelayoutHelper.cs` handling `WM_DPICHANGED` to trigger `SuspendLayout`/`ResumeLayout` + `Invalidate(true)`.
+  - Verified PerMonitorV2 manifest (2016 namespace for net48) in the built executable.
 - **Structured error handling** (`FlashDevelop/Program.cs`):
-  thêm `Application.ThreadException` handler cho UI thread errors,
-  log stack trace vào `ErrorManager.AddToLog` và show user-friendly dialog
-  (debug builds hiển thị stack trace chi tiết). Cải thiện từ chỉ có 
-  `AppDomain.UnhandledException` sang full coverage.
-  (namespace 2016, đúng chuẩn net48) — giao diện nét, không bị mờ trên màn hình có tỷ lệ
-  hoặc màn hình thứ hai. Đã xác minh byte-level trong exe đã build.
-- **Theme sáng** giữ nguyên, làm mới nhẹ: `ComboBox.FlatStyle=Popup` và màu tab-strip
-  document active `#FFBE3C` (cam) → `#0078D4` (xanh VS). Áp dụng cho cả `Themes/CURRENT`
-  (runtime) và `Default.fdi` (nguồn), bao gồm cả `External/Themes/FullThemes/DefaultTheme/`.
-- `FlashDevelop.sln` đăng ký project `CodeFormatterBatch` (+26 dòng, không sửa gì khác).
+  - Added `Application.ThreadException` handler for UI-thread errors alongside `AppDomain.UnhandledException`, logging stack traces to `ErrorManager.AddToLog` and showing a user-friendly dialog (with detailed stack trace in debug builds).
+- **Light theme refresh**: updated `ComboBox.FlatStyle=Popup` and active document tab-strip color from `#FFBE3C` (orange) to `#0078D4` (VS blue) across `Themes/CURRENT`, `Default.fdi`, and `External/Themes/FullThemes/DefaultTheme/`.
+- **Visual Studio 2026 default layout & tab strip** (`External/Plugins/LayoutManager/Resources/Default.fdl`, `FlashDevelop/MainForm.cs`, `PluginCore/DockPanelSuite/Customization/`):
+  - Switched default layout from VS Code (with activity bar) to Visual Studio 2026 (no activity bar, right-docked explorer); set default locale to `en_US`, removed legacy themes (`DimGray`, `Obsidian`, `Thyleus`, `ThyleusV2`, `VSCodeDark`), and added `LightFlash.fdi`.
+  - Set default active tab in `DockRight` (`Pane 0`) to **Project** and reordered tabs left to right as **Project, Files, Outline, Bookmarks**.
+  - Updated document tabs to Fluent VS2026 style: rounded hover/menus, VS2026 accent, vector caption glyphs, card borders, vertically centered icon/text, removed top accent bar, and moved the close button (`×`) inside the active/hovered tab.
+  - Aligned syntax palettes for 15 languages (`AS2`, `AS3`, `Batch`, `CPP`, `CSS`, `CSharp`, `HTML`, `Haxe`, `JScript`, `Loom`, `OCaml`, `Properties`, `Python`, `Text`, `XML`) to VS2026 Dark+ and synced title bar polarity with the active theme.
+  - Updated `README.md`, `.gitignore`, and renamed strip renderers to `VSCodeAutoHideStrip`/`VSCodeDockPaneCaption`/`VSCodeDockPaneStrip`.
+- Registered `CodeFormatterBatch` in `FlashDevelop.sln` (+26 lines).
 
-### Đã kiểm tra
-- Build toàn solution `msbuild FlashDevelop.sln /p:Configuration=Release /t:Build` → exit 0.
-- Đóng gói installer NSIS + zip portable thành công (`FlashDevelop/Installer/Binary/`).
-- Review chéo: 2 verifier độc lập xác nhận các fix thread-safety
-  (deadlock khi đóng dialog giữa chừng, undo action hở khi apply lỗi) là thật.
+### Performance
+- **Startup & plugin loading**:
+  - Enabled `ProfileOptimization` before `MainForm` is created (`FlashDevelop/Program.cs`); deferred old state cleanup and smart dialog initialization.
+  - Skipped `GetTypes()` on dependency DLLs that do not reference `PluginCore`.
+- **Theme, UI & runtime**:
+  - Cached parsed theme colors and `PropertyInfo` lookups, skipping missing keys.
+  - Pre-parsed toolbar flags and avoided repeated `Document` array allocations in `UpdateUI`.
+  - Fixed handle leaks in breadcrumbs, halved `FilePoll` stat calls, and passed text directly for EOL detection.
+- **Editor**:
+  - Cached document encoding metadata instead of reading disk repeatedly in `UpdateUI`.
+  - Lazily created `SplitSci2` until a document view is split.
 
-### Known issues (có sẵn của repo gốc, chưa sửa)
-- PerMonitorV2 không tự re-layout khi kéo cửa sổ giữa các màn hình khác DPI
-  (net48 WinForms không hỗ trợ tự động) — cần test thủ công ở 150%.
+### Fixed
+- **Startup white flashes and pane resize jitter** (`FlashDevelop/MainForm.cs`, `FlashDevelop/Managers/ThemeManager.cs`, `FlashDevelop/Docking/TabbedDocument.cs`, `External/Plugins/OutputPanel/PluginUI.cs`, `External/Plugins/ProjectManager/Controls/TreeView/ProjectTreeView.cs`):
+  - Applied dark/light title bar polarity in `MainForm.OnHandleCreated` so the first frame matches the active theme.
+  - Applied saved window bounds and `WindowState` via `ApplyInitialWindowBounds()` before handle creation to prevent a `Normal → Maximized` jump.
+  - Locked `StatusStrip` and `toolStripProgressBar` heights (`AutoSize = false`) so `Parsing...`/`Cache...` progress updates do not resize docked panes vertically.
+  - Set shell `BackColor` on `MainForm` and `DockPanel`, added `ThemeManager.PreThemeControls(this)` right after `LayoutManager.BuildLayoutSystems(...)`, and deferred `WalkControls` repaint during startup (`refresh: false`).
+  - Initialized `TabbedDocument`, `OutputPanel`, and `ProjectTreeView` background colors from the active theme instead of hardcoded white / `SystemColors.Window`.
+- **In-tab close button hover tracking** (`VSCodeDockPaneStrip.cs`): tracked the pointer in `OnMouseMove` so the close button follows hovered tabs.
+- **Null crash when adding highlights** (`PluginCore/ScintillaNet/ScintillaControl.cs`): guarded `SplitSci2` in `AddHighlights` against `null` on single-editor documents.
+- **`ProfileOptimization` startup order** (`FlashDevelop/Program.cs`): started before `MainForm` exists so Multicore JIT profiles take effect immediately.
+
+### Verified
+- Full solution build `msbuild FlashDevelop.sln /p:Configuration=Release /t:Build` → exit 0.
+- NSIS installer + portable zip packaging succeeded (`FlashDevelop/Installer/Binary/`).
+- Cross-review: 2 independent verifiers confirmed the thread-safety fixes (dialog close deadlock and unclosed undo action on error).
+
+### Known Issues
+- PerMonitorV2 does not automatically re-layout WinForms controls when dragging between monitors with different DPI on net48 — manual testing at 150% scaling is recommended.
