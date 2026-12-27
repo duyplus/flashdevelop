@@ -319,10 +319,11 @@ namespace FlashDevelop.Docking
         public bool CheckFileChange()
         {
             var fileName = FileName;
+            if (PluginBase.MainForm.ClosingEntirely || string.IsNullOrEmpty(fileName)) return false;
             fileInfo ??= new FileInfo(fileName);
-            if (PluginBase.MainForm.ClosingEntirely || !File.Exists(fileName)) return false;
             var fi = new FileInfo(fileName);
-            return fileInfo.IsReadOnly != fi.IsReadOnly || fileInfo.LastWriteTime != fi.LastWriteTime;
+            if (!fi.Exists) return false;
+            return fileInfo.IsReadOnly != fi.IsReadOnly || fileInfo.LastWriteTimeUtc != fi.LastWriteTimeUtc;
         }
 
         /// <summary>

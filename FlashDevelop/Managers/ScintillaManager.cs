@@ -205,14 +205,16 @@ namespace FlashDevelop.Managers
         /// </summary>
         public static void ApplySciSettings(ScintillaControl sci) => ApplySciSettings(sci, false);
 
-        public static void ApplySciSettings(ScintillaControl sci, bool hardUpdate)
+        public static void ApplySciSettings(ScintillaControl sci, bool hardUpdate) => ApplySciSettings(sci, hardUpdate, null);
+
+        internal static void ApplySciSettings(ScintillaControl sci, bool hardUpdate, string initialText)
         {
             try
             {
                 var settings = PluginBase.Settings;
                 sci.CaretPeriod = settings.CaretPeriod;
                 sci.CaretWidth = settings.CaretWidth;
-                sci.EOLMode = LineEndDetector.DetectNewLineMarker(sci.Text);
+                sci.EOLMode = LineEndDetector.DetectNewLineMarker(initialText ?? sci.Text);
                 sci.IsBraceMatching = settings.BraceMatchingEnabled;
                 sci.UseHighlightGuides = !settings.HighlightGuide;
                 sci.Indent = settings.IndentSize;
@@ -416,7 +418,7 @@ namespace FlashDevelop.Managers
             if (!file.StartsWithOrdinal(untitledFileStart)) sci.IsReadOnly = FileHelper.FileIsReadOnly(file);
             sci.SetFoldFlags((int)PluginBase.Settings.FoldFlags);
             sci.EmptyUndoBuffer();
-            ApplySciSettings(sci);
+            ApplySciSettings(sci, false, text);
             UITools.Manager.ListenTo(sci);
             return sci;
         }

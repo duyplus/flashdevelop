@@ -2068,91 +2068,102 @@ namespace FlashDevelop
         public void UpdateBreadcrumbs()
         {
             if (!breadcrumbsVisible || breadcrumbsBar is null) return;
-            breadcrumbsBar.Controls.Clear();
-
-            var document = CurrentDocument;
-            if (document is null || string.IsNullOrEmpty(document.FileName))
+            breadcrumbsBar.SuspendLayout();
+            try
             {
-                breadcrumbsBar.Visible = false;
-                return;
-            }
-
-            var fileName = document.FileName;
-            var projectRoot = GetProjectRootForFile(fileName);
-            var parts = GetBreadcrumbsParts(fileName, projectRoot);
-
-            if (parts.Length == 0)
-            {
-                breadcrumbsBar.Visible = false;
-                return;
-            }
-
-            breadcrumbsBar.Visible = true;
-
-            int x = breadcrumbsBar.Padding.Left;
-            var hoverColor = GetThemeColor("Breadcrumbs.HoverBackColor", Color.FromArgb(0x39, 0x94, 0xBC));
-            var textColor = GetThemeColor("Breadcrumbs.ForeColor", Color.FromArgb(0xbf, 0xbf, 0xbf));
-            var activeColor = GetThemeColor("Breadcrumbs.ActiveBackColor", Color.FromArgb(0x39, 0x94, 0xBC));
-            var activeTextColor = GetThemeColor("Breadcrumbs.ActiveForeColor", Color.FromArgb(0xbf, 0xbf, 0xbf));
-            var font = PluginBase.Settings.DefaultFont;
-
-            for (int i = 0; i < parts.Length; i++)
-            {
-                var (label, fullPath) = parts[i];
-                var isLast = i == parts.Length - 1;
-
-                var segment = new LinkLabel
+                while (breadcrumbsBar.Controls.Count > 0)
                 {
-                    Text = label,
-                    Tag = fullPath,
-                    Font = font,
-                    AutoSize = true,
-                    Location = new Point(x, 3),
-                    BackColor = breadcrumbsBar.BackColor,
-                    ForeColor = isLast ? activeTextColor : textColor,
-                    LinkColor = isLast ? activeTextColor : textColor,
-                    VisitedLinkColor = textColor,
-                    ActiveLinkColor = activeTextColor,
-                    LinkBehavior = LinkBehavior.NeverUnderline,
-                    Cursor = Cursors.Hand,
-                    Padding = new Padding(0)
-                };
+                    breadcrumbsBar.Controls[0].Dispose();
+                }
 
-                segment.MouseEnter += (s, e) =>
+                var document = CurrentDocument;
+                if (document is null || string.IsNullOrEmpty(document.FileName))
                 {
-                    segment.BackColor = hoverColor;
-                    segment.ForeColor = GetThemeColor("Breadcrumbs.HoverForeColor", Color.FromArgb(0xbf, 0xbf, 0xbf));
-                };
-                segment.MouseLeave += (s, e) =>
-                {
-                    segment.BackColor = breadcrumbsBar.BackColor;
-                    segment.ForeColor = isLast ? activeTextColor : textColor;
-                };
-                segment.Click += (s, e) =>
-                {
-                    NavigateToBreadcrumbSegment(fullPath);
-                };
+                    breadcrumbsBar.Visible = false;
+                    return;
+                }
 
-                breadcrumbsBar.Controls.Add(segment);
-                x += segment.Width + 6;
+                var fileName = document.FileName;
+                var projectRoot = GetProjectRootForFile(fileName);
+                var parts = GetBreadcrumbsParts(fileName, projectRoot);
 
-                if (!isLast)
+                if (parts.Length == 0)
                 {
-                    var separator = new Label
+                    breadcrumbsBar.Visible = false;
+                    return;
+                }
+
+                breadcrumbsBar.Visible = true;
+
+                int x = breadcrumbsBar.Padding.Left;
+                var hoverColor = GetThemeColor("Breadcrumbs.HoverBackColor", Color.FromArgb(0x39, 0x94, 0xBC));
+                var textColor = GetThemeColor("Breadcrumbs.ForeColor", Color.FromArgb(0xbf, 0xbf, 0xbf));
+                var activeColor = GetThemeColor("Breadcrumbs.ActiveBackColor", Color.FromArgb(0x39, 0x94, 0xBC));
+                var activeTextColor = GetThemeColor("Breadcrumbs.ActiveForeColor", Color.FromArgb(0xbf, 0xbf, 0xbf));
+                var font = PluginBase.Settings.DefaultFont;
+
+                for (int i = 0; i < parts.Length; i++)
+                {
+                    var (label, fullPath) = parts[i];
+                    var isLast = i == parts.Length - 1;
+
+                    var segment = new LinkLabel
                     {
-                        Text = "›",
+                        Text = label,
+                        Tag = fullPath,
                         Font = font,
                         AutoSize = true,
                         Location = new Point(x, 3),
-                        ForeColor = textColor,
-                        BackColor = breadcrumbsBar.BackColor
+                        BackColor = breadcrumbsBar.BackColor,
+                        ForeColor = isLast ? activeTextColor : textColor,
+                        LinkColor = isLast ? activeTextColor : textColor,
+                        VisitedLinkColor = textColor,
+                        ActiveLinkColor = activeTextColor,
+                        LinkBehavior = LinkBehavior.NeverUnderline,
+                        Cursor = Cursors.Hand,
+                        Padding = new Padding(0)
                     };
-                    breadcrumbsBar.Controls.Add(separator);
-                    x += separator.Width + 6;
-                }
-            }
 
-            breadcrumbsBar.Invalidate();
+                    segment.MouseEnter += (s, e) =>
+                    {
+                        segment.BackColor = hoverColor;
+                        segment.ForeColor = GetThemeColor("Breadcrumbs.HoverForeColor", Color.FromArgb(0xbf, 0xbf, 0xbf));
+                    };
+                    segment.MouseLeave += (s, e) =>
+                    {
+                        segment.BackColor = breadcrumbsBar.BackColor;
+                        segment.ForeColor = isLast ? activeTextColor : textColor;
+                    };
+                    segment.Click += (s, e) =>
+                    {
+                        NavigateToBreadcrumbSegment(fullPath);
+                    };
+
+                    breadcrumbsBar.Controls.Add(segment);
+                    x += segment.Width + 6;
+
+                    if (!isLast)
+                    {
+                        var separator = new Label
+                        {
+                            Text = "›",
+                            Font = font,
+                            AutoSize = true,
+                            Location = new Point(x, 3),
+                            ForeColor = textColor,
+                            BackColor = breadcrumbsBar.BackColor
+                        };
+                        breadcrumbsBar.Controls.Add(separator);
+                        x += separator.Width + 6;
+                    }
+                }
+
+                breadcrumbsBar.Invalidate();
+            }
+            finally
+            {
+                breadcrumbsBar.ResumeLayout(true);
+            }
         }
 
         /// <summary>
