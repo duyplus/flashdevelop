@@ -5218,9 +5218,12 @@ namespace ScintillaNet
                 doc.SplitSci1.SetIndicStyle(indicator, (int)Enums.IndicatorStyle.RoundBox);
                 doc.SplitSci1.SetIndicFore(indicator, highlightColor);
                 doc.SplitSci1.SetIndicSetAlpha(indicator, 40); // Improve contrast
-                doc.SplitSci2.SetIndicStyle(indicator, (int)Enums.IndicatorStyle.RoundBox);
-                doc.SplitSci2.SetIndicFore(indicator, highlightColor);
-                doc.SplitSci2.SetIndicSetAlpha(indicator, 40); // Improve contrast
+                if (doc.SplitSci2 is not null)
+                {
+                    doc.SplitSci2.SetIndicStyle(indicator, (int)Enums.IndicatorStyle.RoundBox);
+                    doc.SplitSci2.SetIndicFore(indicator, highlightColor);
+                    doc.SplitSci2.SetIndicSetAlpha(indicator, 40); // Improve contrast
+                }
                 CurrentIndicator = indicator;
                 IndicatorValue = 1;
                 IndicatorFillRange(start, MBSafeTextLength(match.Value));
