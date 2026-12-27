@@ -8,6 +8,7 @@ using System.IO;
 using System.Linq;
 using System.Text;
 using System.Text.RegularExpressions;
+using System.Threading;
 using System.Windows.Forms;
 using CSScriptLibrary;
 using FlashDevelop.Controls;
@@ -697,10 +698,11 @@ namespace FlashDevelop
         public void InitializeSmartDialogs()
         {
             formState = new FormState();
-            gotoDialog = new GoToDialog();
-            frInFilesDialog = new FRInFilesDialog();
-            frInDocDialog = new FRInDocDialog();
         }
+
+        GoToDialog GetGotoDialog() => gotoDialog ??= new GoToDialog();
+        FRInFilesDialog GetFrInFilesDialog() => frInFilesDialog ??= new FRInFilesDialog();
+        FRInDocDialog GetFrInDocDialog() => frInDocDialog ??= new FRInDocDialog();
 
         /// <summary>
         /// Initializes the First Run dialog
@@ -735,7 +737,6 @@ namespace FlashDevelop
             AppSettings = SettingObject.GetDefaultSettings();
             if (File.Exists(FileNameHelper.SettingData)) AppSettings = ObjectSerializer.Deserialize(FileNameHelper.SettingData, AppSettings, false);
             SettingObject.EnsureValidity(AppSettings);
-            FileStateManager.RemoveOldStateFiles();
         }
 
         /// <summary>
@@ -1220,7 +1221,7 @@ namespace FlashDevelop
             /**
             * Apply all settings to all documents
             */
-            using (StartupProfiler.Measure("OnMainFormLoad.ApplyAllSettings")) ApplyAllSettings();
+            using (StartupProfiler.Measure("OnMainFormLoad.ApplyAllSettings")) ApplyAllSettings(false);
             /**
             * Initialize window and continue layout
             */
@@ -1233,6 +1234,10 @@ namespace FlashDevelop
             * Check for updates when needed
             */
             CheckForUpdates();
+            /**
+            * Clean up old file state files off the UI thread
+            */
+            ThreadPool.QueueUserWorkItem(_ => FileStateManager.RemoveOldStateFiles());
             StartupProfiler.Mark("OnMainFormLoad.Done");
             StartupProfiler.DumpToFile();
         }
@@ -2463,22 +2468,27 @@ namespace FlashDevelop
         /// <summary>
         /// Updates all needed settings after modification
         /// </summary>
-        public void ApplyAllSettings()
+        public void ApplyAllSettings() => ApplyAllSettings(true);
+
+        internal void ApplyAllSettings(bool refreshDocuments)
         {
             if (InvokeRequired)
             {
-                BeginInvoke((Action) ApplyAllSettings);
+                BeginInvoke((Action)(() => ApplyAllSettings(refreshDocuments)));
                 return;
             }
             ShortcutManager.ApplyAllShortcuts();
             EventManager.DispatchEvent(this, new NotifyEvent(EventType.ApplySettings));
-            foreach (var document in Documents)
+            if (refreshDocuments)
             {
-                if (document.SciControl is null) continue;
-                ScintillaManager.ApplySciSettings(document.SplitSci1, true);
-                if (document.SplitSci2 != null) ScintillaManager.ApplySciSettings(document.SplitSci2, true);
+                foreach (var document in Documents)
+                {
+                    if (document.SciControl is null) continue;
+                    ScintillaManager.ApplySciSettings(document.SplitSci1, true);
+                    if (document.SplitSci2 != null) ScintillaManager.ApplySciSettings(document.SplitSci2, true);
+                }
             }
-            frInFilesDialog.UpdateSettings();
+            frInFilesDialog?.UpdateSettings();
             StatusStrip.Visible = AppSettings.ViewStatusBar;
             ToolStrip.Visible = !IsFullScreen && AppSettings.ViewToolBar;
             ButtonManager.UpdateFlaggedButtons();
@@ -2567,7 +2577,7 @@ namespace FlashDevelop
         public void SetFindText(object sender, string text)
         {
             if (sender != quickFind) quickFind.SetFindText(text);
-            if (sender != frInDocDialog) frInDocDialog.SetFindText(text);
+            if (frInDocDialog != null && sender != frInDocDialog) frInDocDialog.SetFindText(text);
         }
 
         /// <summary>
@@ -2576,7 +2586,7 @@ namespace FlashDevelop
         public void SetMatchCase(object sender, bool matchCase)
         {
             if (sender != quickFind) quickFind.SetMatchCase(matchCase);
-            if (sender != frInDocDialog) frInDocDialog.SetMatchCase(matchCase);
+            if (frInDocDialog != null && sender != frInDocDialog) frInDocDialog.SetMatchCase(matchCase);
         }
 
         /// <summary>
@@ -2585,7 +2595,7 @@ namespace FlashDevelop
         public void SetWholeWord(object sender, bool wholeWord)
         {
             if (sender != quickFind) quickFind.SetWholeWord(wholeWord);
-            if (sender != frInDocDialog) frInDocDialog.SetWholeWord(wholeWord);
+            if (frInDocDialog != null && sender != frInDocDialog) frInDocDialog.SetWholeWord(wholeWord);
         }
 
         #endregion
@@ -3137,8 +3147,9 @@ namespace FlashDevelop
         /// </summary>
         public void GoTo(object sender, EventArgs e)
         {
-            if (!gotoDialog.Visible) gotoDialog.Show();
-            else gotoDialog.Activate();
+            var dialog = GetGotoDialog();
+            if (!dialog.Visible) dialog.Show();
+            else dialog.Activate();
         }
 
         /// <summary>
@@ -3148,7 +3159,7 @@ namespace FlashDevelop
         {
             bool update = !PluginBase.Settings.DisableFindTextUpdating;
             bool simple = !PluginBase.Settings.DisableSimpleQuickFind && !quickFind.Visible;
-            frInDocDialog.FindNext(true, update, simple);
+            GetFrInDocDialog().FindNext(true, update, simple);
         }
 
         /// <summary>
@@ -3158,7 +3169,7 @@ namespace FlashDevelop
         {
             bool update = !PluginBase.Settings.DisableFindTextUpdating;
             bool simple = !PluginBase.Settings.DisableSimpleQuickFind && !quickFind.Visible;
-            frInDocDialog.FindNext(false, update, simple);
+            GetFrInDocDialog().FindNext(false, update, simple);
         }
 
         /// <summary>
@@ -3166,11 +3177,12 @@ namespace FlashDevelop
         /// </summary>
         public void FindAndReplace(object sender, EventArgs e)
         {
-            if (!frInDocDialog.Visible) frInDocDialog.Show();
+            var dialog = GetFrInDocDialog();
+            if (!dialog.Visible) dialog.Show();
             else
             {
-                frInDocDialog.InitializeFindText();
-                frInDocDialog.Activate();
+                dialog.InitializeFindText();
+                dialog.Activate();
             }
         }
 
@@ -3181,8 +3193,9 @@ namespace FlashDevelop
         {
             var file = ((ItemData)((ToolStripItem)sender).Tag).Tag;
             BeginInvoke((Action)(() => OpenEditableDocument(file)));
-            if (!frInDocDialog.Visible) frInDocDialog.Show();
-            else frInDocDialog.Activate();
+            var dialog = GetFrInDocDialog();
+            if (!dialog.Visible) dialog.Show();
+            else dialog.Activate();
         }
 
         /// <summary>
@@ -3190,11 +3203,12 @@ namespace FlashDevelop
         /// </summary>
         public void FindAndReplaceInFiles(object sender, EventArgs e)
         {
-            if (!frInFilesDialog.Visible) frInFilesDialog.Show();
+            var dialog = GetFrInFilesDialog();
+            if (!dialog.Visible) dialog.Show();
             else
             {
-                frInFilesDialog.UpdateFindText();
-                frInFilesDialog.Activate();
+                dialog.UpdateFindText();
+                dialog.Activate();
             }
         }
 
@@ -3204,9 +3218,10 @@ namespace FlashDevelop
         public void FindAndReplaceInFilesFrom(object sender, EventArgs e)
         {
             var path = ((ItemData)((ToolStripItem)sender).Tag).Tag;
-            if (!frInFilesDialog.Visible) frInFilesDialog.Show(); // Show first..
-            else frInFilesDialog.Activate();
-            frInFilesDialog.SetFindPath(path);
+            var dialog = GetFrInFilesDialog();
+            if (!dialog.Visible) dialog.Show(); // Show first..
+            else dialog.Activate();
+            dialog.SetFindPath(path);
         }
 
         /// <summary>

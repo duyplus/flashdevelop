@@ -16,6 +16,7 @@ namespace FlashDevelop
         static void Main(string[] arguments)
         {
             FlashDevelop.Helpers.StartupProfiler.Mark("Program.Main");
+            InitializeProfileOptimization();
             if (Win32.ShouldUseWin32())
             {
                 if (SingleInstanceApp.AlreadyExists)
@@ -70,6 +71,21 @@ namespace FlashDevelop
         /// Checks if we should run in multi instance mode.
         /// </summary>
         public static bool MultiInstanceMode => File.Exists(Path.Combine(PathHelper.AppDir, ".multi"));
+
+        /// <summary>
+        /// Enables Multicore JIT so method compilation is spread across cores on warm starts.
+        /// </summary>
+        static void InitializeProfileOptimization()
+        {
+            try
+            {
+                var dataDir = PathHelper.DataDir;
+                if (!Directory.Exists(dataDir)) Directory.CreateDirectory(dataDir);
+                System.Runtime.ProfileOptimization.SetProfileRoot(dataDir);
+                System.Runtime.ProfileOptimization.StartProfile("FlashDevelop.profile");
+            }
+            catch { /* optional optimization, never break startup */ }
+        }
 
         /// <summary>
         /// Register a UI-thread exception handler so errors are logged and
